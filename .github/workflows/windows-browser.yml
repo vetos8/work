@@ -26,14 +26,28 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Qt with WebEngine
-        uses: jurplel/install-qt-action@v4
-        with:
-          # Qt WebEngine ships as a regular installer module in 6.7.x.
-          # Qt 6.8+ distributes it as a separate extension, which aqt cannot resolve reliably.
-          version: "6.7.3"
-          arch: win64_msvc2022_64
-          modules: qtpositioning qtwebchannel qtwebengine
-          cache: true
+        shell: pwsh
+        run: |
+          # Qt 6.7 ships WebEngine as a regular module. Install a current aqtinstall
+          # directly because the marketplace Qt action's bundled aqt is not compatible
+          # with the current GitHub runner Python runtime.
+          python -m pip install --upgrade aqtinstall
+          $qtRoot = Join-Path $env:RUNNER_TEMP 'Qt'
+          $output = & python -m aqt install-qt windows desktop 6.7.3 win64_msvc2022_64 `
+            --outputdir $qtRoot -m qtpositioning qtwebchannel qtwebengine 2>&1
+          $exitCode = $LASTEXITCODE
+          $output | ForEach-Object { Write-Host $_ }
+          if ($exitCode -ne 0) {
+            $details = (($output | Select-Object -Last 40) -join "`n").Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host "::error title=Qt installation failed::$details"
+            exit $exitCode
+          }
+          $qtPrefix = Join-Path $qtRoot '6.7.3\msvc2022_64'
+          if (-not (Test-Path (Join-Path $qtPrefix 'lib\cmake\Qt6\Qt6Config.cmake'))) {
+            throw "Qt installation did not create a usable kit at $qtPrefix"
+          }
+          "Qt6_DIR=$qtPrefix\lib\cmake\Qt6" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $qtPrefix 'bin') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Configure and build
         shell: pwsh
