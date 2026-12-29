@@ -28,12 +28,12 @@ jobs:
       - name: Install Qt with WebEngine
         shell: pwsh
         run: |
-          # Qt 6.7 ships WebEngine as a regular module. Install a current aqtinstall
-          # directly because the marketplace Qt action's bundled aqt is not compatible
-          # with the current GitHub runner Python runtime.
+          # Qt 6.6 ships WebEngine as a regular module and retains the standard
+          # repository layout supported by aqtinstall. The Windows 2022 image also
+          # includes the compatible MSVC 2019 toolchain.
           python -m pip install --upgrade aqtinstall
           $qtRoot = Join-Path $env:RUNNER_TEMP 'Qt'
-          $output = & python -m aqt install-qt windows desktop 6.7.3 win64_msvc2022_64 `
+          $output = & python -m aqt install-qt windows desktop 6.6.3 win64_msvc2019_64 `
             --outputdir $qtRoot -m qtpositioning qtwebchannel qtwebengine 2>&1
           $exitCode = $LASTEXITCODE
           $output | ForEach-Object { Write-Host $_ }
@@ -42,7 +42,7 @@ jobs:
             Write-Host "::error title=Qt installation failed::$details"
             exit $exitCode
           }
-          $qtPrefix = Join-Path $qtRoot '6.7.3\msvc2022_64'
+          $qtPrefix = Join-Path $qtRoot '6.6.3\msvc2019_64'
           if (-not (Test-Path (Join-Path $qtPrefix 'lib\cmake\Qt6\Qt6Config.cmake'))) {
             throw "Qt installation did not create a usable kit at $qtPrefix"
           }

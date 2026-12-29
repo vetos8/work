@@ -23,10 +23,10 @@ Qt WebEngine использует Chromium, поэтому большинств�
 
 ### Сборка и запуск на Windows
 
-В примере ниже Qt 6.7.3 с модулем WebEngine установлен в `C:\Qt\6.7.3\msvc2022_64`:
+В примере ниже Qt 6.6.3 с модулем WebEngine установлен в `C:\Qt\6.6.3\msvc2019_64`:
 
 ```powershell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DQt6_DIR="C:\Qt\6.7.3\msvc2022_64\lib\cmake\Qt6"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DQt6_DIR="C:\Qt\6.6.3\msvc2019_64\lib\cmake\Qt6"
 cmake --build build
 .\build\VetoBrowser.exe
 ```
@@ -37,7 +37,7 @@ Qt-приложение нельзя распространять одним `.e
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\build-windows.ps1 -QtPrefix "C:\Qt\6.7.3\msvc2022_64"
+.\scripts\build-windows.ps1 -QtPrefix "C:\Qt\6.6.3\msvc2019_64"
 ```
 
 Результат: `releases\VetoBrowser-Windows.zip`. Пользователь распаковывает архив и запускает `VetoBrowser.exe`; отдельная установка Qt не требуется.
