@@ -1,0 +1,128 @@
+/* Application chrome only. Websites render in the embedded WebKit view unchanged. */
+.root {
+    -fx-font-family: "Segoe UI", "Noto Sans", sans-serif;
+    -fx-background-color: #151823;
+}
+
+.menu-bar {
+    -fx-background-color: #202431;
+    -fx-border-color: transparent transparent #343a4c transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.menu-bar .label {
+    -fx-text-fill: #dce3f7;
+}
+
+.menu:hover,
+.menu:showing {
+    -fx-background-color: #363d52;
+}
+
+.context-menu {
+    -fx-background-color: #252a38;
+    -fx-background-radius: 8;
+    -fx-padding: 5;
+}
+
+.menu-item:focused {
+    -fx-background-color: #5a63c9;
+}
+
+.navigation-bar {
+    -fx-background-color: #202431;
+}
+
+.navigation-button {
+    -fx-min-width: 33;
+    -fx-pref-width: 33;
+    -fx-min-height: 32;
+    -fx-pref-height: 32;
+    -fx-padding: 0;
+    -fx-background-color: #303647;
+    -fx-background-radius: 8;
+    -fx-text-fill: #ebeffc;
+    -fx-font-size: 17px;
+    -fx-cursor: hand;
+}
+
+.navigation-button:hover {
+    -fx-background-color: #444d66;
+}
+
+.navigation-button:disabled {
+    -fx-opacity: .42;
+}
+
+.bookmark-button {
+    -fx-text-fill: #ffd26d;
+}
+
+.address-field {
+    -fx-background-color: #161a25;
+    -fx-background-radius: 8;
+    -fx-border-color: #3c4356;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-text-fill: #f0f3ff;
+    -fx-prompt-text-fill: #8791aa;
+    -fx-highlight-fill: #5964c5;
+    -fx-padding: 7 12 7 12;
+    -fx-font-size: 14px;
+}
+
+.address-field:focused {
+    -fx-border-color: #7482ff;
+    -fx-effect: dropshadow(gaussian, #5f71ff55, 8, 0.15, 0, 0);
+}
+
+.tab-pane {
+    -fx-background-color: #151823;
+    -fx-tab-min-height: 34;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: #1b1f2b;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #292e3d;
+    -fx-background-radius: 7 7 0 0;
+    -fx-padding: 5 12 5 12;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #3b4358;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: #c8d0e4;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: white;
+}
+
+.tab-close-button {
+    -fx-background-color: #b9c2d7;
+}
+
+.status-bar {
+    -fx-background-color: #202431;
+    -fx-border-color: #343a4c transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.status-label,
+.zoom-label {
+    -fx-text-fill: #aeb8cf;
+    -fx-font-size: 12px;
+}
+
+.zoom-label {
+    -fx-font-weight: 600;
+}
+
+.progress-bar {
+    -fx-accent: #7d86ff;
+}
