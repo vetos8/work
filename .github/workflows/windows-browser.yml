@@ -1,0 +1,57 @@
+name: Build Windows browser
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/28283165-work
+    paths:
+      - "CMakeLists.txt"
+      - "main.cpp"
+      - "mainwindow.*"
+      - "resources/**"
+      - "scripts/**"
+      - ".github/workflows/windows-browser.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Veto Browser
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt with WebEngine
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          modules: qtwebengine
+          cache: true
+
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DQt6_DIR=$env:Qt6_DIR"
+          cmake --build build
+
+      - name: Create portable package
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $PWD 'bundle'
+          New-Item -ItemType Directory -Force -Path $bundle | Out-Null
+          Copy-Item '.\build\VetoBrowser.exe' $bundle
+          windeployqt.exe --release --webenginecore --no-translations "$bundle\VetoBrowser.exe"
+          Compress-Archive -Path "$bundle\*" -DestinationPath '.\VetoBrowser-Windows.zip'
+
+      - name: Upload Windows browser
+        uses: actions/upload-artifact@v4
+        with:
+          name: VetoBrowser-Windows
+          path: VetoBrowser-Windows.zip
+          if-no-files-found: error
+          retention-days: 14

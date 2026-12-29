@@ -1,0 +1,8 @@
+build/
+releases/
+cmake-build-*/
+.idea/
+.vscode/
+*.user
+*.vcxproj.user
+*.log
