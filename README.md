@@ -52,3 +52,29 @@ Workflow **Build Windows browser** (`.github/workflows/windows-browser.yml`) у�
 - `mainwindow.*` — интерфейс браузера и логика вкладок;
 - `resources/` — стартовая страница и стили Qt;
 - `scripts/build-windows.ps1` — локальная сборка и деплой Qt-зависимостей.
+
+## Нативная Android-версия: Kotlin + Jetpack Compose
+
+Папка `android/` — самостоятельный Android-проект, который переносит основные возможности браузера в нативное приложение на **Kotlin + Jetpack Compose**. Для отображения сайтов используется системный Android `WebView` (Chromium), а не Qt WebEngine: так приложение корректно работает на Android.
+
+### Возможности Android-версии
+
+- вкладки, навигация и стартовая страница;
+- ввод адреса или поискового запроса;
+- закладки, сохранённые на устройстве;
+- загрузка файлов через системный Download Manager;
+- масштабирование жестами внутри WebView;
+- тёмная Compose-тема, адаптированная для телефона.
+
+### Сборка APK
+
+Требуются Android Studio Ladybug или новее, Android SDK 35 и JDK 17. Откройте папку `android/` в Android Studio либо запустите:
+
+```bash
+cd android
+./gradlew :app:assembleDebug
+```
+
+Готовый APK будет в `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Workflow **Build Android APK** собирает этот APK автоматически и публикует его как Actions artifact.
