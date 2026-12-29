@@ -378,7 +378,7 @@ void MainWindow::updateAddressBar()
         m_address->clear();
         return;
     }
-    m_address->setText(isHome(view) ? QStringLiteral(kHomeAddress) : view->url().toDisplayString());
+    m_address->setText(isHome(view) ? QLatin1String(kHomeAddress) : view->url().toDisplayString());
 }
 
 void MainWindow::updateNavigationActions()
