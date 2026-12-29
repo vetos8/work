@@ -290,6 +290,9 @@ private class VetoBrowserApp : Application() {
         }
     }
 
+    private fun currentBrowser(): BrowserTab? =
+        tabPane.selectionModel.selectedItem?.let { browsers[it] }
+
     private fun openAddress() {
         val value = addressField.text
         if (value.equals("about:home", ignoreCase = true)) {
