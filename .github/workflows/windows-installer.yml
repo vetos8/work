@@ -51,8 +51,13 @@ jobs:
           $output = & .\gradlew.bat clean test createWindowsExe --no-daemon --stacktrace 2>&1
           $output | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) {
-            # The CI UI may collapse large Gradle logs; surface the useful tail as an annotation too.
-            $details = (($output | Select-Object -Last 35) -join "`n")
+            # The CI UI may collapse large Gradle logs; surface compiler diagnostics as an annotation too.
+            $compilerDetails = $output | Where-Object { $_.ToString() -match '(^e:|error:)' } | Select-Object -Last 40
+            $details = if ($compilerDetails) {
+              $compilerDetails -join "`n"
+            } else {
+              ($output | Select-Object -Last 35) -join "`n"
+            }
             $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
             Write-Host "::error title=Gradle packaging failed::$details"
             exit $LASTEXITCODE
