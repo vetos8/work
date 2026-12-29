@@ -1,12 +1,10 @@
+.gradle/
 build/
-releases/
-cmake-build-*/
 android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
 .idea/
 .vscode/
-*.user
-*.vcxproj.user
+*.iml
 *.log

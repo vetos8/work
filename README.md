@@ -1,80 +1,55 @@
-# Veto Browser — C++ / Qt
+# VetoBook — Android-книга на Kotlin + Compose
 
-Настольный браузер для ПК на **C++17**, **Qt 6 Widgets** и **Qt WebEngine** (Chromium).
+**VetoBook** — нативное Android-приложение для чтения книги с перелистыванием страниц пальцем. Интерфейс написан на **Kotlin** и **Jetpack Compose**, без WebView и без кроссплатформенной оболочки.
 
 ## Возможности
 
-- вкладки, включая открытие всплывающих окон сайтов в новой вкладке;
-- адресная строка: домены открываются через HTTPS, обычный текст отправляется в поиск Google;
-- назад, вперёд, перезагрузка и стартовая страница;
-- загрузка файлов с выбором папки и имени;
-- закладки в настройках текущего пользователя;
-- масштаб от 50% до 250%;
-- русскоязычный интерфейс и горячие клавиши: `Ctrl+L`, `Ctrl+T`, `Ctrl+W`, `Ctrl+R`, `Ctrl++`, `Ctrl+-`, `Ctrl+0`.
+- перелистывание страниц горизонтальным свайпом пальцем;
+- небольшая 3D-анимация разворота во время жеста;
+- встроенная оригинальная книга «Маяк на краю лета»;
+- оглавление для быстрого перехода к главе;
+- аппаратная кнопка «Назад» возвращает на предыдущую страницу;
+- закладки: добавление и сохранение страниц на устройстве;
+- изменение размера шрифта — от 15 до 28 sp;
+- светлая, сепия и ночная темы;
+- сохранение последней открытой страницы, темы, размера текста и закладок через `SharedPreferences`.
 
-Qt WebEngine использует Chromium, поэтому большинство современных сайтов отображается так же, как в Chromium-браузерах. Расширения Chrome в этом приложении не поддерживаются.
+Минимальная версия Android — **8.0 (API 26)**.
 
-## Требования для разработки
+## Как открыть проект
 
-- CMake 3.21+;
-- компилятор с поддержкой C++17 — MSVC 2022 на Windows, Clang или GCC на Linux;
-- Qt 6.5+ с компонентом **Qt WebEngine**;
-- Ninja (рекомендуется).
+Откройте каталог [`android/`](android/) как самостоятельный проект в Android Studio Ladybug или новее. Нужны Android SDK 35 и JDK 17.
 
-### Сборка и запуск на Windows
+### Локальная сборка debug APK
 
-В примере ниже Qt 6.6.3 с модулем WebEngine установлен в `C:\Qt\6.6.3\msvc2019_64`:
-
-```powershell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DQt6_DIR="C:\Qt\6.6.3\msvc2019_64\lib\cmake\Qt6"
-cmake --build build
-.\build\VetoBrowser.exe
-```
-
-## Создание переносимой Windows-сборки
-
-Qt-приложение нельзя распространять одним `.exe`: для WebEngine нужны DLL, процесс Chromium и ресурсы. Скрипт собирает папку со всеми нужными файлами и ZIP-архив для распространения.
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\build-windows.ps1 -QtPrefix "C:\Qt\6.6.3\msvc2019_64"
-```
-
-Результат: `releases\VetoBrowser-Windows.zip`. Пользователь распаковывает архив и запускает `VetoBrowser.exe`; отдельная установка Qt не требуется.
-
-## Автоматическая Windows-сборка
-
-Workflow **Build Windows browser** (`.github/workflows/windows-browser.yml`) устанавливает Qt WebEngine, собирает проект и прикладывает `VetoBrowser-Windows.zip` как GitHub Actions artifact.
-
-## Структура
-
-- `main.cpp` — точка входа;
-- `mainwindow.*` — интерфейс браузера и логика вкладок;
-- `resources/` — стартовая страница и стили Qt;
-- `scripts/build-windows.ps1` — локальная сборка и деплой Qt-зависимостей.
-
-## Нативная Android-версия: Kotlin + Jetpack Compose
-
-Папка `android/` — самостоятельный Android-проект, который переносит основные возможности браузера в нативное приложение на **Kotlin + Jetpack Compose**. Для отображения сайтов используется системный Android `WebView` (Chromium), а не Qt WebEngine: так приложение корректно работает на Android.
-
-### Возможности Android-версии
-
-- вкладки, навигация и стартовая страница;
-- ввод адреса или поискового запроса;
-- закладки, сохранённые на устройстве;
-- загрузка файлов через системный Download Manager;
-- масштабирование жестами внутри WebView;
-- тёмная Compose-тема, адаптированная для телефона.
-
-### Сборка APK
-
-Требуются Android Studio Ladybug или новее, Android SDK 35 и JDK 17. Откройте папку `android/` в Android Studio либо запустите:
+Linux/macOS:
 
 ```bash
 cd android
 ./gradlew :app:assembleDebug
 ```
 
-Готовый APK будет в `android/app/build/outputs/apk/debug/app-debug.apk`.
+Windows PowerShell:
 
-Workflow **Build Android APK** собирает этот APK автоматически и публикует его как Actions artifact.
+```powershell
+cd android
+.\gradlew.bat :app:assembleDebug
+```
+
+APK появится здесь:
+
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Debug APK подписан отладочным ключом. Перед публикацией в Google Play создайте release-ключ и настройте подписывание release-сборки.
+
+## Структура
+
+- `android/app/src/main/java/ru/vetobook/reader/MainActivity.kt` — экран ридера, жесты, страницы книги, темы и локальное сохранение;
+- `android/app/build.gradle.kts` — Android/Compose зависимости;
+- `.github/workflows/android-apk.yml` — автоматическая сборка APK в GitHub Actions.
+
+## CI-сборка APK
+
+Workflow **Build Android APK** запускается при изменениях Android-проекта и вручную. Он публикует `VetoBook-Android-debug` как artifact. Скачайте ZIP, распакуйте его и установите `app-debug.apk` на Android-устройство.

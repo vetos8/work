@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "VetoBrowserAndroid"
+rootProject.name = "VetoBook"
 include(":app")

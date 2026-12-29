@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "ru.vetobrowser.android"
+    namespace = "ru.vetobook.reader"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "ru.vetobrowser.android"
+        applicationId = "ru.vetobook.reader"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -27,9 +27,7 @@ android {
     }
 
     packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 }
 
@@ -45,8 +43,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
