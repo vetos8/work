@@ -47,7 +47,16 @@ jobs:
 
       - name: Test and create installer
         shell: pwsh
-        run: .\gradlew.bat clean test createWindowsExe --no-daemon --stacktrace
+        run: |
+          $output = & .\gradlew.bat clean test createWindowsExe --no-daemon --stacktrace 2>&1
+          $output | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) {
+            # The CI UI may collapse large Gradle logs; surface the useful tail as an annotation too.
+            $details = (($output | Select-Object -Last 35) -join "`n")
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host "::error title=Gradle packaging failed::$details"
+            exit $LASTEXITCODE
+          }
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
