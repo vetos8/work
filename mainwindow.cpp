@@ -292,7 +292,7 @@ void MainWindow::connectView(QWebEngineView *view)
     connect(view->page(), &QWebEnginePage::newWindowRequested, this,
             [this](QWebEngineNewWindowRequest &request) {
                 auto *newView = addTab({}, true);
-                request.openIn(newView);
+                request.openIn(newView->page());
             });
 }
 
