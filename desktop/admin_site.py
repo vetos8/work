@@ -1,0 +1,315 @@
+from django.contrib import admin, messages
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_http_methods
+
+from .forms import NewsForm, SystemSettingsForm
+from .models import (
+    News,
+    Plugin,
+    Preference,
+    StoreApp,
+    SystemConfig,
+    Theme,
+)
+
+
+class OrbitAdminSite(admin.AdminSite):
+    site_header = "Orbit OS · Управление"
+    site_title = "Orbit OS Admin"
+    index_title = "Центр управления"
+    enable_nav_sidebar = False
+
+    sections = [
+        (
+            "settings",
+            "Настройки",
+            "Основные параметры, доступ и регистрация",
+            "settings",
+            "desktop.change_systemconfig",
+        ),
+        (
+            "plugins",
+            "Плагины",
+            "Расширяйте возможности своего пространства",
+            "puzzle",
+            "desktop.change_plugin",
+        ),
+        (
+            "themes",
+            "Темы",
+            "Цвета и настроение вашего рабочего стола",
+            "palette",
+            "desktop.change_theme",
+        ),
+        (
+            "news",
+            "Новости",
+            "Публикации, обновления и важные объявления",
+            "news",
+            "desktop.view_news",
+        ),
+        (
+            "store",
+            "Магазин приложений",
+            "Новые инструменты для больших идей",
+            "store",
+            "desktop.change_storeapp",
+        ),
+    ]
+
+    def get_urls(self):
+        return [
+            path(
+                "settings/", self.admin_view(self.settings_view), name="orbit_settings"
+            ),
+            path("plugins/", self.admin_view(self.plugins_view), name="orbit_plugins"),
+            path("themes/", self.admin_view(self.themes_view), name="orbit_themes"),
+            path("news/", self.admin_view(self.news_view), name="orbit_news"),
+            path("news/new/", self.admin_view(self.news_edit), name="orbit_news_new"),
+            path(
+                "news/<int:pk>/",
+                self.admin_view(self.news_edit),
+                name="orbit_news_edit",
+            ),
+            path("store/", self.admin_view(self.store_view), name="orbit_store"),
+        ] + super().get_urls()
+
+    def _id(self, request):
+        try:
+            value = int(request.POST.get("id", "0"))
+            return value if 0 < value < 2**63 else 0
+        except (ValueError, TypeError):
+            return 0
+
+    def _permission(self, request, permission):
+        if not request.user.has_perm(permission):
+            raise PermissionDenied
+
+    def _context(self, request, current="overview", **kwargs):
+        config = SystemConfig.objects.select_related("active_theme").first()
+        sections = []
+        for slug, title, description, icon, permission in self.sections:
+            if request.user.has_perm(permission):
+                sections.append(
+                    {
+                        "slug": slug,
+                        "title": title,
+                        "description": description,
+                        "icon": icon,
+                        "url": reverse(f"admin:orbit_{slug}"),
+                    }
+                )
+        return {
+            **self.each_context(request),
+            "title": "Центр управления",
+            "current": current,
+            "sections": sections,
+            "system_config": config,
+            "admin_name": request.user.get_short_name() or request.user.username,
+            **kwargs,
+        }
+
+    def _render(self, request, template, current, **kwargs):
+        return TemplateResponse(
+            request,
+            f"desktop/admin/{template}.html",
+            self._context(request, current, **kwargs),
+        )
+
+    def index(self, request, extra_context=None):
+        counts = {
+            "users": (
+                get_user_model().objects.count()
+                if request.user.has_perm("auth.view_user")
+                else "—"
+            ),
+            "plugins": (
+                Plugin.objects.filter(enabled=True).count()
+                if request.user.has_perm("desktop.view_plugin")
+                else "—"
+            ),
+            "apps": (
+                StoreApp.objects.filter(installed=True).count()
+                if request.user.has_perm("desktop.view_storeapp")
+                else "—"
+            ),
+            "news": (
+                News.objects.filter(is_published=True).count()
+                if request.user.has_perm("desktop.view_news")
+                else "—"
+            ),
+        }
+        recent_news = (
+            News.objects.all()[:3] if request.user.has_perm("desktop.view_news") else []
+        )
+        return self._render(
+            request,
+            "dashboard",
+            "overview",
+            counts=counts,
+            recent_news=recent_news,
+            **(extra_context or {}),
+        )
+
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def settings_view(self, request):
+        self._permission(request, "desktop.change_systemconfig")
+        config = SystemConfig.objects.first()
+        if config is None:
+            messages.warning(
+                request, "Сначала завершите первоначальную установку системы."
+            )
+            return redirect("install")
+        form = SystemSettingsForm(
+            request.POST if request.method == "POST" else None, instance=config
+        )
+        if request.method == "POST" and form.is_valid():
+            form.save()
+            messages.success(request, "Настройки сохранены.")
+            return redirect("admin:orbit_settings")
+        return self._render(
+            request, "settings", "settings", title="Настройки", form=form
+        )
+
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def plugins_view(self, request):
+        self._permission(request, "desktop.change_plugin")
+        if request.method == "POST":
+            plugin = get_object_or_404(Plugin, pk=self._id(request))
+            action = request.POST.get("action")
+            if action not in ["enable", "disable"]:
+                return HttpResponseBadRequest("Неизвестное действие")
+            plugin.enabled = action == "enable"
+            plugin.save(update_fields=["enabled"])
+            messages.success(
+                request,
+                f'Плагин «{plugin.name}» {"включён" if plugin.enabled else "выключен"}.',
+            )
+            return redirect("admin:orbit_plugins")
+        return self._render(
+            request, "plugins", "plugins", title="Плагины", plugins=Plugin.objects.all()
+        )
+
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def themes_view(self, request):
+        self._permission(request, "desktop.change_theme")
+        config = SystemConfig.objects.first()
+        if request.method == "POST":
+            theme = get_object_or_404(Theme, slug=request.POST.get("slug"))
+            action = request.POST.get("action")
+            if action == "install":
+                theme.installed = True
+                theme.save(update_fields=["installed"])
+                messages.success(
+                    request,
+                    f"Тема «{theme.name}» установлена и доступна в настройках пользователей.",
+                )
+            elif action == "activate" and theme.installed and config:
+                self._permission(request, "desktop.change_systemconfig")
+                config.active_theme = theme
+                config.save(update_fields=["active_theme"])
+                messages.success(
+                    request,
+                    f"«{theme.name}» — основная тема для гостей и новых профилей.",
+                )
+            elif action == "uninstall" and not theme.built_in:
+                if (
+                    config and config.active_theme_id == theme.pk
+                ) or Preference.objects.filter(wallpaper=theme.slug).exists():
+                    messages.error(
+                        request,
+                        "Тема используется. Сначала смените основную тему и выбор пользователей.",
+                    )
+                else:
+                    theme.installed = False
+                    theme.save(update_fields=["installed"])
+                    messages.success(request, "Тема удалена из установленных.")
+            else:
+                return HttpResponseBadRequest("Недопустимое действие с темой")
+            return redirect("admin:orbit_themes")
+        return self._render(
+            request, "themes", "themes", title="Темы", themes=Theme.objects.all()
+        )
+
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def store_view(self, request):
+        self._permission(request, "desktop.change_storeapp")
+        if request.method == "POST":
+            app = get_object_or_404(StoreApp, slug=request.POST.get("slug"))
+            action = request.POST.get("action")
+            if action not in ["install", "uninstall"]:
+                return HttpResponseBadRequest("Неизвестное действие")
+            app.installed = action == "install"
+            app.save(update_fields=["installed"])
+            messages.success(
+                request,
+                f'«{app.name}» {"установлен и доступен в меню приложений" if app.installed else "удалён из меню приложений"}.',
+            )
+            return redirect("admin:orbit_store")
+        query = request.GET.get("q", "").strip()[:100]
+        apps = StoreApp.objects.all()
+        if query:
+            apps = apps.filter(
+                Q(name__icontains=query)
+                | Q(description__icontains=query)
+                | Q(category__icontains=query)
+            )
+        return self._render(
+            request,
+            "store",
+            "store",
+            title="Магазин приложений",
+            store_apps=apps,
+            query=query,
+        )
+
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def news_view(self, request):
+        self._permission(request, "desktop.view_news")
+        if request.method == "POST":
+            post = get_object_or_404(News, pk=self._id(request))
+            action = request.POST.get("action")
+            if action == "delete":
+                self._permission(request, "desktop.delete_news")
+                post.delete()
+                messages.success(request, "Новость удалена.")
+            elif action in ["publish", "unpublish"]:
+                self._permission(request, "desktop.change_news")
+                post.is_published = action == "publish"
+                post.save(update_fields=["is_published", "updated_at"])
+                messages.success(request, "Статус публикации обновлён.")
+            else:
+                return HttpResponseBadRequest("Неизвестное действие")
+            return redirect("admin:orbit_news")
+        return self._render(
+            request, "news", "news", title="Новости", posts=News.objects.all()
+        )
+
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def news_edit(self, request, pk=None):
+        self._permission(request, "desktop.change_news" if pk else "desktop.add_news")
+        post = get_object_or_404(News, pk=pk) if pk else None
+        form = NewsForm(
+            request.POST if request.method == "POST" else None, instance=post
+        )
+        if request.method == "POST" and form.is_valid():
+            form.save()
+            messages.success(request, "Новость сохранена.")
+            return redirect("admin:orbit_news")
+        return self._render(
+            request,
+            "news_edit",
+            "news",
+            title="Редактирование новости" if pk else "Новая новость",
+            form=form,
+        )
+
+
+site = OrbitAdminSite(name="admin")

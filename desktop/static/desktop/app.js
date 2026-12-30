@@ -168,6 +168,53 @@ const apps = [
     cls: "trash-icon",
   },
 ];
+apps.push(
+  { id: "calculator", name: "Калькулятор", icon: "plus", cls: "notes-icon" },
+  { id: "focus", name: "Фокус", icon: "activity", cls: "monitor-icon" },
+  { id: "news", name: "Новости", icon: "file", cls: "folder-icon" },
+);
+let catalogState = {
+  plugins: [],
+  apps: [],
+  themes: [],
+  default_theme: "aurora",
+  registration_open: false,
+};
+function isAvailable(id) {
+  if (["calculator", "focus", "news"].includes(id))
+    return catalogState.apps.some((app) => app.slug === id);
+  return !catalogState.plugins.some(
+    (plugin) => plugin.slug === id && !plugin.enabled,
+  );
+}
+const availableApps = () => apps.filter((app) => isAvailable(app.id));
+function applyCatalog() {
+  document
+    .querySelectorAll("[data-open]")
+    .forEach((el) =>
+      el.classList.toggle("hidden", !isAvailable(el.dataset.open)),
+    );
+  document
+    .querySelectorAll(".register-link")
+    .forEach((el) =>
+      el.classList.toggle("hidden", !catalogState.registration_open),
+    );
+  const name = catalogState.system_name || "Orbit OS";
+  document.title = name + " — ваше пространство";
+  const tagline = document.querySelector(
+    ".desktop-bottom-note>span:last-child",
+  );
+  if (tagline) tagline.textContent = catalogState.tagline;
+  const selected = state.authenticated
+    ? state.wallpaper
+    : readLocal("orbit-wallpaper", catalogState.default_theme);
+  setWallpaper(
+    catalogState.themes.some((theme) => theme.slug === selected)
+      ? selected
+      : catalogState.default_theme,
+  );
+  $("#launcher-apps").innerHTML = appTiles(availableApps());
+}
 const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]").value;
 async function api(url, method = "GET", body) {
   const response = await fetch(url, {
@@ -200,8 +247,14 @@ function persistLocal() {
   }
 }
 async function refresh() {
-  state = await api("/api/state/");
+  const [account, catalog] = await Promise.all([
+    api("/api/state/"),
+    api("/api/catalog/"),
+  ]);
+  state = account;
+  catalogState = catalog;
   updateProfile();
+  applyCatalog();
 }
 function updateProfile() {
   const name = state.display_name || "Друг Orbit";
@@ -265,6 +318,7 @@ function home() {
       desc: "Сделайте по-своему",
     },
   ]
+    .filter((a) => isAvailable(a.id))
     .map(
       (a) =>
         `<button class="quick-app" data-open="${a.id}"><span class="quick-app-icon ${a.color}">${icon(a.icon)}</span><div><strong>${a.name}</strong><small>${a.desc}</small></div><span class="arrow">${icon("arrow-up-right")}</span></button>`,
@@ -302,24 +356,13 @@ function terminalView() {
   return `${heading("ИНСТРУМЕНТЫ", "Терминал", "Простой способ поговорить с системой.")}<div class="terminal-box" id="terminal-box"><div class="terminal-welcome">Orbit OS Terminal · v1.0</div><div class="terminal-muted">Безопасная консоль. Введите help для списка команд.<br>Системная оболочка не запускается.</div><br><div id="terminal-output"></div><form id="terminal-form" class="terminal-input-row"><span class="terminal-prompt">${esc(state.username || "guest")}@orbit ~ $</span><input id="terminal-input" autocomplete="off" spellcheck="false" aria-label="Команда терминала"></form></div>`;
 }
 function settingsView() {
-  return `${heading("ПО-ВАШЕМУ", "Настройки", "Маленькие детали делают пространство вашим.")}<section class="settings-section"><h2>Обои рабочего стола</h2><p>Выберите настроение для нового дня.</p><div class="wallpaper-options">${[
-    ["aurora", "Лавандовый туман"],
-    ["ocean", "Тихий океан"],
-    ["sunset", "Тёплый закат"],
-  ]
-    .map(
-      ([id, name]) =>
-        `<button class="wallpaper-option wall-${id} ${(state.wallpaper || readLocal("orbit-wallpaper", "aurora")) === id ? "active" : ""}" data-wallpaper="${id}"><span>${name}</span></button>`,
-    )
-    .join(
-      "",
-    )}</div></section><section class="settings-section"><h2>Ваш профиль</h2><p>${state.authenticated ? "Так вас будет приветствовать Orbit." : "Войдите в систему, чтобы настроить личный профиль."}</p><div class="settings-row"><input class="field" id="display-name" placeholder="Ваше имя" maxlength="80" value="${esc(state.display_name || "")}" ${!state.authenticated ? "disabled" : ""}><button class="primary-btn" data-action="save-profile" ${!state.authenticated ? "disabled" : ""}>Сохранить</button></div></section><section class="settings-section"><h2>Учётная запись и система</h2><p>${state.authenticated ? "Вы вошли как " + esc(state.username) + ". Личные файлы доступны только вам." : "Сейчас вы в гостевом режиме. Попробуйте приложения, а затем создайте своё пространство."}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${state.authenticated ? `<button class="secondary-btn" data-action="logout">${icon("logout")} Выйти</button>${state.is_staff ? `<a href="/admin/" target="_blank" rel="noopener" class="secondary-btn">${icon("shield")} Админ-панель</a>` : ""}` : `<a class="primary-btn" href="${state.installed ? "/login/" : "/install/"}">${icon("user")}${state.installed ? "Войти в Orbit OS" : "Установить Orbit OS"}</a>`}<button class="secondary-btn" data-open="about">О системе</button></div></section>`;
+  return `${heading("ПО-ВАШЕМУ", "Настройки", "Маленькие детали делают пространство вашим.")}<section class="settings-section"><h2>Обои рабочего стола</h2><p>Выберите настроение для нового дня.</p><div class="wallpaper-options">${catalogState.themes.map((theme) => `<button class="wallpaper-option ${(state.wallpaper || readLocal("orbit-wallpaper", catalogState.default_theme)) === theme.slug ? "active" : ""}" data-wallpaper="${esc(theme.slug)}" style="background:linear-gradient(135deg,${esc(theme.color_a)},${esc(theme.color_b)},${esc(theme.color_c)})"><span>${esc(theme.name)}</span></button>`).join("")}</div></section><section class="settings-section"><h2>Ваш профиль</h2><p>${state.authenticated ? "Так вас будет приветствовать Orbit." : "Войдите в систему, чтобы настроить личный профиль."}</p><div class="settings-row"><input class="field" id="display-name" placeholder="Ваше имя" maxlength="80" value="${esc(state.display_name || "")}" ${!state.authenticated ? "disabled" : ""}><button class="primary-btn" data-action="save-profile" ${!state.authenticated ? "disabled" : ""}>Сохранить</button></div></section><section class="settings-section"><h2>Учётная запись и система</h2><p>${state.authenticated ? "Вы вошли как " + esc(state.username) + ". Личные файлы доступны только вам." : "Сейчас вы в гостевом режиме. Попробуйте приложения, а затем создайте своё пространство."}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${state.authenticated ? `<button class="secondary-btn" data-action="logout">${icon("logout")} Выйти</button>${state.is_staff ? `<a href="/admin/" target="_blank" rel="noopener" class="secondary-btn">${icon("shield")} Админ-панель</a>` : ""}` : `<a class="primary-btn" href="${state.installed ? "/login/" : "/install/"}">${icon("user")}${state.installed ? "Войти в Orbit OS" : "Установить Orbit OS"}</a>`}${!state.authenticated && catalogState.registration_open ? '<a class="secondary-btn" href="/register/">Создать аккаунт</a>' : ""}<button class="secondary-btn" data-open="about">О системе</button></div></section>`;
 }
 function appsView() {
-  return `${heading("ОТКРОЙТЕ НОВОЕ", "Ваши приложения", "Всё необходимое. Ничего лишнего.")}<div class="launcher-apps" style="margin-top:30px">${appTiles(apps)}</div><section class="settings-section" style="margin-top:30px"><h2>Небольшая система, большие планы</h2><p style="margin:0">Orbit OS работает прямо в браузере. Ничего не нужно скачивать: ваши инструменты всегда рядом.</p></section>`;
+  return `${heading("ОТКРОЙТЕ НОВОЕ", "Ваши приложения", "Всё необходимое. Ничего лишнего.")}<div class="launcher-apps" style="margin-top:30px">${appTiles(availableApps())}</div><section class="settings-section" style="margin-top:30px"><h2>Небольшая система, большие планы</h2><p style="margin:0">Orbit OS работает прямо в браузере. Ничего не нужно скачивать: ваши инструменты всегда рядом.</p></section>`;
 }
 function aboutView() {
-  return `<div class="about-hero"><span class="orbit-logo"></span><h1>orbit<span style="font-weight:300;color:#b6a3c1">os</span></h1><p>Ваше пространство. Ваша орбита.</p><span class="date-chip" style="display:inline-flex;margin-top:10px">Версия 1.0 · Community Edition</span></div><div class="about-grid"><div class="about-cell">Основа системы<strong>Python + Django 5.2</strong></div><div class="about-cell">Хранение данных<strong>SQLite · ваш сервер</strong></div><div class="about-cell">Интерфейс<strong>HTML, CSS и JavaScript</strong></div><div class="about-cell">Философия<strong>Просто. Лично. Свободно.</strong></div></div><p class="settings-info" style="text-align:center;margin-top:26px">Orbit OS — веб-пространство в стиле ОС, а не замена системному ядру.<br>Сделано с вниманием к деталям и вашим идеям.</p>`;
+  return `<div class="about-hero"><span class="orbit-logo"></span><h1>orbit<span style="font-weight:300;color:#b6a3c1">os</span></h1><p>Ваше пространство. Ваша орбита.</p><span class="date-chip" style="display:inline-flex;margin-top:10px">Версия 1.1 · Community Edition</span></div><div class="about-grid"><div class="about-cell">Основа системы<strong>Python + Django 5.2</strong></div><div class="about-cell">Хранение данных<strong>SQLite · ваш сервер</strong></div><div class="about-cell">Интерфейс<strong>HTML, CSS и JavaScript</strong></div><div class="about-cell">Философия<strong>Просто. Лично. Свободно.</strong></div></div><p class="settings-info" style="text-align:center;margin-top:26px">Orbit OS — веб-пространство в стиле ОС, а не замена системному ядру.<br>Сделано с вниманием к деталям и вашим идеям.</p>`;
 }
 function monitorView() {
   return `${heading("ПОД КОНТРОЛЕМ", "Монитор системы", "Всё работает на вашей орбите.")}<div class="monitor-grid"><div class="monitor-card">${icon("drive")}<h3>Ваши файлы</h3><strong>${getFiles().length}</strong><p>${formatSize(getFiles().reduce((s, f) => s + new Blob([f.content]).size, 0))} текстовых данных</p><div class="storage-track"><span style="width:12%"></span></div></div><div class="monitor-card">${icon("note")}<h3>Ваши заметки</h3><strong>${getNotes().length}</strong><p>Идеи, которые всегда рядом</p><div class="storage-track"><span style="width:22%;background:#dfc48f"></span></div></div></div><div class="system-details"><div class="system-detail-row"><span>Состояние сервера</span><b class="installed-tag">● Доступен</b></div><div class="system-detail-row"><span>Режим</span><b>${state.authenticated ? "Личная учётная запись" : "Гостевой · локальные данные"}</b></div><div class="system-detail-row"><span>Установка</span><b>${state.installed ? "Завершена" : "Ожидает настройки"}</b></div><div class="system-detail-row"><span>Платформа</span><b>Python / Django / SQLite</b></div><div class="system-detail-row"><span>Время в пространстве</span><b id="session-time">${Math.floor((Date.now() - started) / 60000)} мин.</b></div></div><p class="settings-info" style="margin-top:20px">Показаны реальные данные вашего пространства. Системные ресурсы сервера не раскрываются в браузере.</p>`;
@@ -338,6 +381,9 @@ const views = {
   about: aboutView,
   monitor: monitorView,
   trash: trashView,
+  calculator: calculatorView,
+  focus: focusView,
+  news: newsView,
 };
 function hasDirtyNote() {
   const note = getNotes().find((n) => String(n.id) === String(currentNote));
@@ -364,6 +410,10 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 function openApp(id) {
+  if (!isAvailable(id)) {
+    toast("Приложение не установлено или отключено администратором.");
+    return;
+  }
   if (!views[id] || (id !== current && !canLeaveNote())) return;
   current = id;
   $("#app-window").classList.remove("closed");
@@ -381,6 +431,7 @@ function openApp(id) {
   $("#launcher").classList.add("hidden");
   if (id === "files") renderFileGrid();
   if (id === "terminal") $("#terminal-input").focus();
+  if (id === "news") loadNews();
   updateProfile();
 }
 function appTiles(list) {
@@ -463,7 +514,11 @@ function setWallpaper(id) {
     ocean: ["#142d3d", "#3d666a", "#8daca7"],
     sunset: ["#392a3c", "#8d5964", "#d0a08c"],
   };
-  (themes[id] || themes.aurora).forEach((c, i) =>
+  const installed = catalogState.themes.find((theme) => theme.slug === id);
+  (installed
+    ? [installed.color_a, installed.color_b, installed.color_c]
+    : themes[id] || themes.aurora
+  ).forEach((c, i) =>
     document.documentElement.style.setProperty(
       ["--wall-a", "--wall-b", "--wall-c"][i],
       c,
@@ -498,7 +553,7 @@ async function action(name) {
       $("#launcher").classList.toggle("hidden");
       if (!$("#launcher").classList.contains("hidden")) {
         $("#app-search").value = "";
-        $("#launcher-apps").innerHTML = appTiles(apps);
+        $("#launcher-apps").innerHTML = appTiles(availableApps());
         $("#app-search").focus();
       }
       break;
@@ -643,8 +698,8 @@ document.addEventListener("click", async (e) => {
         state.wallpaper = id;
       } else localStorage.setItem("orbit-wallpaper", JSON.stringify(id));
       setWallpaper(id);
-      document.querySelectorAll('[data-wallpaper]').forEach(button => {
-        button.classList.toggle('active', button.dataset.wallpaper === id);
+      document.querySelectorAll("[data-wallpaper]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.wallpaper === id);
       });
       toast("Новое настроение — готово");
     } else if (target.dataset.restore) {
@@ -719,7 +774,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "file-search") renderFileGrid(e.target.value);
   if (e.target.id === "app-search")
     $("#launcher-apps").innerHTML = appTiles(
-      apps.filter((a) =>
+      availableApps().filter((a) =>
         a.name.toLowerCase().includes(e.target.value.toLowerCase()),
       ),
     );
@@ -758,7 +813,7 @@ function runCommand(raw) {
         .join("\n") || "Папка пуста",
     whoami: state.username || "guest (гостевой режим)",
     date: new Date().toLocaleString("ru-RU"),
-    uname: "Orbit OS 1.0 · Django 5.2 · Web Desktop",
+    uname: "Orbit OS 1.1 · Django 5.2 · Web Desktop",
     pwd: `/home/${state.username || "guest"}`,
   };
   if (name === "clear") {
@@ -882,8 +937,124 @@ hydrate();
 clock();
 setInterval(clock, 15000);
 setWallpaper(readLocal("orbit-wallpaper", "aurora"));
-$("#launcher-apps").innerHTML = appTiles(apps);
+$("#launcher-apps").innerHTML = appTiles(availableApps());
 openApp("home");
 refresh()
   .then(() => openApp("home"))
   .catch(() => toast("Сервер недоступен. Работаем в локальном демо-режиме."));
+
+// Optional store modules are shipped locally; no remote code is downloaded.
+let calculator = { display: "0", left: null, operator: null, fresh: true };
+function calculatorView() {
+  return `${heading("ORBIT ESSENTIALS", "Калькулятор", "Для быстрых вычислений и точных решений.")}<div class="calculator"><div class="calculator-caption">ORBIT CALCULATOR</div><output id="calculator-display" aria-live="polite">${esc(calculator.display)}</output><div class="calculator-keys">${["AC", "±", "⌫", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "="].map((key) => `<button data-calc="${key}" class="${["÷", "×", "−", "+", "="].includes(key) ? "calc-operation" : ""} ${key === "0" ? "calc-zero" : ""}">${key}</button>`).join("")}</div></div>`;
+}
+function calculate(key) {
+  const c = calculator;
+  if (key === "AC")
+    calculator = { display: "0", left: null, operator: null, fresh: true };
+  else if (key === "±") {
+    if (Number.isFinite(Number(c.display)))
+      c.display = String(-Number(c.display));
+  } else if (key === "⌫") {
+    c.display = c.display.slice(0, -1) || "0";
+    if (c.display === "-") c.display = "0";
+  } else if (/[0-9.]/.test(key) && key.length === 1) {
+    if (c.fresh || c.display === "Ошибка") {
+      c.display = key === "." ? "0." : key;
+      c.fresh = false;
+    } else if (key === "." && !c.display.includes(".")) c.display += ".";
+    else if (key !== "." && c.display.length < 15)
+      c.display = c.display === "0" ? key : c.display + key;
+  } else {
+    const value = Number(c.display);
+    if (!Number.isFinite(value)) return;
+    if (c.operator !== null && c.left !== null && !c.fresh) {
+      const result = {
+        "+": () => c.left + value,
+        "−": () => c.left - value,
+        "×": () => c.left * value,
+        "÷": () => (value === 0 ? NaN : c.left / value),
+      }[c.operator]();
+      c.display = Number.isFinite(result)
+        ? String(Number(result.toPrecision(12)))
+        : "Ошибка";
+    }
+    c.left = Number(c.display);
+    c.operator = key === "=" ? null : key;
+    c.fresh = true;
+  }
+  if ($("#calculator-display"))
+    $("#calculator-display").textContent = calculator.display;
+}
+let focusRemaining = 25 * 60,
+  focusTarget = null;
+function focusTime() {
+  const seconds = focusTarget
+    ? Math.max(0, Math.ceil((focusTarget - Date.now()) / 1000))
+    : focusRemaining;
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+function focusView() {
+  return `${heading("ОДНА ВАЖНАЯ ЗАДАЧА", "Фокус", "Маленький шаг. Полное внимание.")}<div class="focus-card"><span class="focus-kicker">ВРЕМЯ ДЛЯ ВАШИХ ИДЕЙ</span><div class="focus-ring"><output id="focus-display" aria-live="off">${focusTime()}</output><span>минут спокойной работы</span></div><p>Уберите лишнее. Выберите одну задачу.<br>Таймер продолжит работу при переключении приложений.</p><div class="focus-actions"><button class="primary-btn" data-focus="toggle" id="focus-toggle">${focusTarget ? "Пауза" : "Начать фокус"}</button><button class="secondary-btn" data-focus="reset">Сбросить</button></div><small>Таймер работает, пока открыта эта вкладка.</small></div>`;
+}
+function newsView() {
+  return `${heading("НА ВАШЕЙ ОРБИТЕ", "Новости", "Обновления и объявления вашего пространства.")}<div id="news-feed"><div class="empty-state"><p>Загружаем новости…</p></div></div>`;
+}
+async function loadNews() {
+  try {
+    const data = await api("/api/news/");
+    if (current !== "news" || !$("#news-feed")) return;
+    $("#news-feed").innerHTML = data.posts.length
+      ? data.posts
+          .map(
+            (post) =>
+              `<article class="desktop-news-post"><span>${formatDate(post.created_at)}</span><h2>${esc(post.title)}</h2><p>${esc(post.content)}</p></article>`,
+          )
+          .join("")
+      : `<div class="empty-state">${icon("file")}<h2>Скоро здесь будет история</h2><p>Пока нет опубликованных новостей.</p></div>`;
+  } catch (error) {
+    if (current === "news" && $("#news-feed"))
+      $("#news-feed").innerHTML =
+        `<div class="empty-state"><p>${esc(error.message)}</p></div>`;
+  }
+}
+document.addEventListener("click", (event) => {
+  const calc = event.target.closest("[data-calc]");
+  if (calc) calculate(calc.dataset.calc);
+  const timer = event.target.closest("[data-focus]");
+  if (timer) {
+    if (timer.dataset.focus === "reset") {
+      focusRemaining = 25 * 60;
+      focusTarget = null;
+    } else if (focusTarget) {
+      focusRemaining = Math.max(
+        0,
+        Math.ceil((focusTarget - Date.now()) / 1000),
+      );
+      focusTarget = null;
+    } else {
+      if (focusRemaining <= 0) focusRemaining = 25 * 60;
+      focusTarget = Date.now() + focusRemaining * 1000;
+    }
+    if ($("#focus-display")) $("#focus-display").textContent = focusTime();
+    if ($("#focus-toggle"))
+      $("#focus-toggle").textContent = focusTarget ? "Пауза" : "Начать фокус";
+  }
+});
+setInterval(() => {
+  if (focusTarget && Date.now() >= focusTarget) {
+    focusTarget = null;
+    focusRemaining = 0;
+    toast("Время фокуса завершено. Сделайте небольшой перерыв.");
+    if ($("#focus-toggle")) $("#focus-toggle").textContent = "Начать фокус";
+  }
+  if ($("#focus-display")) $("#focus-display").textContent = focusTime();
+}, 1000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !hasDirtyNote())
+    refresh()
+      .then(() => {
+        if (!isAvailable(current)) openApp("home");
+      })
+      .catch(() => {});
+});

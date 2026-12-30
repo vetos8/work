@@ -499,3 +499,99 @@
     gap: 10px;
   }
 }
+.register-card {
+  width: 440px;
+}
+.register-card > .orbit-logo {
+  margin-bottom: 23px;
+}
+.register-card h1 {
+  font-size: 25px;
+}
+.register-card > p {
+  font-size: 10px;
+  line-height: 1.8;
+  margin-bottom: 22px;
+}
+.register-card .form-label {
+  font-size: 9px;
+  margin-top: 15px;
+}
+.register-card .field {
+  font-size: 11px;
+  padding: 10px 12px;
+}
+.register-help {
+  font-size: 8px;
+  line-height: 1.9;
+  color: #c0abcc;
+  margin-top: 7px;
+}
+.register-help ul {
+  padding-left: 15px;
+  margin: 5px 0;
+}
+.register-help li {
+  margin: 0;
+}
+.register-field .field-error {
+  font-size: 9px;
+  line-height: 1.8;
+  margin: 6px 0;
+}
+.register-privacy {
+  font-size: 8px !important;
+  line-height: 1.9 !important;
+  color: #baa3c8 !important;
+  margin: 16px 0 0 !important;
+}
+.register-card .errorlist {
+  font-size: 10px;
+  color: #c07b93;
+  line-height: 1.8;
+  padding-left: 16px;
+}
+.login-register-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #b19bbf;
+  margin-top: 20px;
+}
+.login-register-link a {
+  color: #9772b0;
+  text-decoration: none;
+  font-weight: 500;
+}
+.auth-bar-link {
+  font-size: 10px;
+  color: #f1e7fb;
+  text-decoration: none;
+  border: 1px solid #ffffff2e;
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+.auth-bar-link.register-link {
+  background: #ffffff18;
+}
+.auth-bar-link:hover {
+  background: #ffffff25;
+}
+@media (max-width: 650px) {
+  .register-card {
+    width: min(100%, 410px);
+    margin-top: 0;
+  }
+  .auth-bar-link {
+    font-size: 8px;
+    padding: 4px 7px;
+  }
+  .system-right {
+    gap: 8px;
+  }
+  .register-link {
+    display: none;
+  }
+}
