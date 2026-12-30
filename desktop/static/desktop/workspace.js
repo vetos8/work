@@ -143,9 +143,11 @@ function focusWindow(win) {
   current = win.app;
   currentNote = win.note;
   win.root.classList.remove("closed");
+  win.minimized = false;
   win.root.classList.add("focused-window");
   win.root.style.zIndex = ++windowZ;
   $("#launcher").classList.add("hidden");
+  renderDock();
 }
 function recordWorkspace() {
   return [...windows.values()]
@@ -155,7 +157,7 @@ function recordWorkspace() {
       return {
         app: win.app,
         x: Math.round(rect.left),
-        y: Math.round(rect.top - 43),
+        y: Math.round(rect.top - $(".desktop").getBoundingClientRect().top),
         w: Math.round(rect.width),
         h: Math.round(rect.height),
       };
@@ -254,6 +256,7 @@ openApp = function (id) {
     activeWindow = win;
     focusWindow(win);
   }
+  activeWindow.minimized = false;
   current = id;
   baseOpenApp(id);
   activeWindow.app = id;
@@ -296,7 +299,7 @@ appTiles = function (list) {
   return list
     .map(
       (app) =>
-        `<div class="app-cell">${baseAppTiles([app])}<button class="pin-toggle ${pins.includes(app.id) ? "pinned" : ""}" data-ws="pin" data-app="${esc(app.id)}" title="Закрепить / убрать из дока" aria-label="Закрепить ${esc(app.name)}">${pins.includes(app.id) ? "★" : "☆"}</button></div>`,
+        `<div class="app-cell">${baseAppTiles([app])}<button class="pin-toggle ${pins.includes(app.id) ? "pinned" : ""}" data-ws="pin" data-app="${esc(app.id)}" title="Закрепить / убрать с панели задач" aria-label="Закрепить ${esc(app.name)}">${pins.includes(app.id) ? "★" : "☆"}</button></div>`,
     )
     .join("");
 };
@@ -323,7 +326,7 @@ document.addEventListener(
         x: event.clientX,
         y: event.clientY,
         left: rect.left,
-        top: rect.top - 43,
+        top: rect.top - $(".desktop").getBoundingClientRect().top,
       };
       root.style.transform = "none";
       event.preventDefault();
@@ -354,8 +357,14 @@ document.addEventListener("focusin", (event) => {
 document.addEventListener(
   "click",
   (event) => {
-    const close = event.target.closest('[data-action="close"]');
+    const close = event.target.closest(
+      '[data-action="close"],[data-action="minimize"]',
+    );
     if (close) {
+      const root = close.closest(".app-window");
+      const target = [...windows.values()].find((win) => win.root === root);
+      if (target && target !== activeWindow) focusWindow(target);
+      activeWindow.minimized = close.dataset.action === "minimize";
       event.stopImmediatePropagation();
       activeWindow.root.classList.add("closed");
       saveLayout();
@@ -1057,11 +1066,11 @@ document.addEventListener("click", async (event) => {
           ? pins.filter((item) => item !== button.dataset.app)
           : [...pins, button.dataset.app];
         if (!pins.length) {
-          toast("Оставьте хотя бы одно приложение в доке.");
+          toast("Оставьте хотя бы одно приложение на панели задач.");
           break;
         }
         if (pins.length > 16) {
-          toast("В доке может быть до 16 приложений.");
+          toast("На панели задач может быть до 16 закреплённых приложений.");
           break;
         }
         if (state.authenticated) {
@@ -1070,6 +1079,11 @@ document.addEventListener("click", async (event) => {
         } else localStorage.setItem("orbit-pins", JSON.stringify(pins));
         renderDock();
         $("#launcher-apps").innerHTML = appTiles(availableApps());
+        if (
+          typeof renderStart === "function" &&
+          !$("#launcher").classList.contains("hidden")
+        )
+          renderStart($("#app-search").value);
         break;
       }
       case "appearance":

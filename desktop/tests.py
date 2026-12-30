@@ -13,6 +13,18 @@ class DesktopTests(TestCase):
         self.assertEqual(self.client.get("/login/").status_code, 200)
         self.assertEqual(self.client.get("/install/").status_code, 200)
 
+    def test_desktop_shell_keeps_existing_theme_assets(self):
+        response = self.client.get("/")
+        for asset in ["style.css", "workspace.css", "shell.css", "shell.js"]:
+            self.assertContains(response, "/static/desktop/" + asset)
+        self.assertContains(response, 'aria-label="Пуск"')
+        self.assertContains(response, 'id="start-all-apps"')
+        self.assertContains(response, 'id="desktop-context"')
+        self.assertContains(response, 'data-action="minimize"')
+        self.assertContains(response, 'data-open="computer"')
+        self.assertNotContains(response, "dock-wrap")
+        self.assertEqual(response.content.count(b'id="launcher-apps"'), 1)
+
     def test_guest_state_and_write_denied(self):
         self.assertEqual(
             self.client.get("/api/state/").json(),
