@@ -14,7 +14,7 @@ ROOT_FILES = [
     "install.bat",
     "start.bat",
 ]
-SOURCE_DIRECTORIES = ["desktop", "webos", "templates", "tools"]
+SOURCE_DIRECTORIES = ["desktop", "webos", "templates", "tools", "examples"]
 SOURCE_SUFFIXES = {".py", ".html", ".css", ".js", ".svg", ".txt"}
 
 

@@ -147,6 +147,8 @@ def restore_backup(source):
                     raise CommandError(
                         "Список миграций в базе не совпадает с манифестом."
                     )
+                # Restored source is executable code: require explicit superuser approval again.
+                candidate.execute("UPDATE desktop_pythonapplication SET enabled=0")
                 candidate.execute("DELETE FROM django_session")
                 candidate.commit()
             finally:

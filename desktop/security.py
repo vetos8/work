@@ -61,16 +61,27 @@ class AuthRateLimitMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        sensitive = request.path in [
-            "/login/",
-            "/admin/login/",
-            "/register/",
-            "/install/",
-            "/auth/otp/",
-            "/password-reset/",
-            "/account/email/send/",
-            "/account/security/",
-        ] or request.path.startswith("/reset/")
+        sensitive = (
+            request.path
+            in [
+                "/login/",
+                "/admin/login/",
+                "/register/",
+                "/install/",
+                "/auth/otp/",
+                "/password-reset/",
+                "/account/email/send/",
+                "/account/security/",
+            ]
+            or request.path.startswith("/reset/")
+            or (
+                request.path.startswith("/admin/store/python/")
+                and (
+                    request.path.endswith("/action/")
+                    or request.path.endswith("/upload/")
+                )
+            )
+        )
         if (
             request.method == "POST"
             and sensitive
@@ -78,9 +89,17 @@ class AuthRateLimitMiddleware:
                 request,
                 "auth:"
                 + (
-                    "login"
-                    if request.path in ["/login/", "/admin/login/"]
-                    else "reset" if request.path.startswith("/reset/") else request.path
+                    "python-admin"
+                    if request.path.startswith("/admin/store/python/")
+                    else (
+                        "login"
+                        if request.path in ["/login/", "/admin/login/"]
+                        else (
+                            "reset"
+                            if request.path.startswith("/reset/")
+                            else request.path
+                        )
+                    )
                 ),
                 settings.ORBIT_AUTH_LIMIT,
             )

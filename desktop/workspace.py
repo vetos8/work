@@ -37,6 +37,7 @@ from .models import (
     Bookmark,
     ChatMessage,
     SystemConfig,
+    PythonAppState,
 )
 from .security import audit, allow_attempt
 
@@ -84,6 +85,10 @@ def used_storage(user):
             "content", flat=True
         )
     )
+    total += (
+        PythonAppState.objects.filter(owner=user).aggregate(n=Sum("byte_size"))["n"]
+        or 0
+    )
     pref = Preference.objects.filter(owner=user).first()
     if pref and pref.custom_wallpaper:
         try:
@@ -124,6 +129,16 @@ def app_is_installed(user, slug):
     app = StoreApp.objects.filter(slug=slug, listed=True).first()
     if not app:
         return False
+    if app.kind == "python":
+        from django.conf import settings
+        from .models import PythonApplication
+
+        if (
+            not settings.ORBIT_PYTHON_APPS_ENABLED
+            or not user.is_authenticated
+            or not PythonApplication.objects.filter(app=app, enabled=True).exists()
+        ):
+            return False
     override = (
         UserApp.objects.filter(owner=user, app=app).first()
         if user.is_authenticated
@@ -665,8 +680,17 @@ def wallpaper(request):
 @require_http_methods(["GET"])
 def catalog(request):
     config = SystemConfig.objects.select_related("active_theme").first()
+    from django.conf import settings
+
+    available_apps = StoreApp.objects.filter(listed=True)
+    if not settings.ORBIT_PYTHON_APPS_ENABLED or not request.user.is_authenticated:
+        available_apps = available_apps.exclude(kind="python")
+    else:
+        available_apps = available_apps.exclude(
+            Q(kind="python") & ~Q(python_application__enabled=True)
+        )
     all_apps = list(
-        StoreApp.objects.filter(listed=True).values(
+        available_apps.values(
             "slug",
             "name",
             "description",
@@ -690,6 +714,8 @@ def catalog(request):
     )
     for app in all_apps:
         app["installed"] = overrides.get(app["slug"], app["installed"])
+        if app["kind"] == "python":
+            app["launch_url"] = reverse("python_app_launch", args=[app["slug"]])
     return JsonResponse(
         {
             "system_name": config.name if config else "Orbit OS",
@@ -716,6 +742,15 @@ def catalog(request):
 @api
 def install_app(request, slug):
     app = get_object_or_404(StoreApp, slug=slug, listed=True)
+    if app.kind == "python":
+        from django.conf import settings
+        from .models import PythonApplication
+
+        if (
+            not settings.ORBIT_PYTHON_APPS_ENABLED
+            or not PythonApplication.objects.filter(app=app, enabled=True).exists()
+        ):
+            raise Http404
     if request.payload.get("action") not in ["install", "uninstall"]:
         raise ValidationError("Неизвестное действие.")
     enabled = request.payload["action"] == "install"

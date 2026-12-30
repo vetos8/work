@@ -102,3 +102,6 @@ DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_FROM_EMAIL", "Orbit OS <noreply@loca
 OTP_TOTP_ISSUER = "Orbit OS"
 ORBIT_AUTH_LIMIT = 20
 ORBIT_BACKUP_DIR = Path(os.environ.get("ORBIT_BACKUP_DIR", BASE_DIR / "backups"))
+
+# Trusted server-side plugins: set to 0 to stop all uploaded code without opening the desktop.
+ORBIT_PYTHON_APPS_ENABLED = os.environ.get("ORBIT_PYTHON_APPS_ENABLED", "1") == "1"

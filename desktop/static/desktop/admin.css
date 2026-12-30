@@ -1848,3 +1848,47 @@ body.login .submit-row input {
   color: #8f70a3;
   font-size: 11px;
 }
+
+.store-heading-actions,
+.python-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.python-card-actions {
+  margin: 15px 0;
+  font-size: 11px;
+}
+.python-controls {
+  margin-top: 16px;
+  font-size: 11px;
+}
+.python-controls form {
+  display: grid;
+  gap: 9px;
+}
+.python-controls label {
+  line-height: 1.7;
+}
+.python-controls input[type="password"],
+.python-controls select {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #ded4e7;
+  background: #fcfaff;
+  color: #6d537e;
+  border-radius: 4px;
+}
+.python-warning {
+  border-left: 4px solid #bd8b65;
+  margin-bottom: 22px;
+}
+.python-warning p {
+  line-height: 1.8;
+}
+.form-panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  font-size: 12px;
+}

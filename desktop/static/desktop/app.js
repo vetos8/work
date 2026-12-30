@@ -942,7 +942,9 @@ setWallpaper(readLocal("orbit-wallpaper", "aurora"));
 $("#launcher-apps").innerHTML = appTiles(availableApps());
 openApp("home");
 refresh()
-  .then(() => openApp("home"))
+  .then(() => {
+    if (current === "home") openApp("home");
+  })
   .catch(() => toast("Сервер недоступен. Работаем в локальном демо-режиме."));
 
 // Optional store modules are shipped locally; no remote code is downloaded.

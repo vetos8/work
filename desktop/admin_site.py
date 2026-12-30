@@ -9,13 +9,20 @@ from django.urls import path, reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_http_methods
 
-from .forms import NewsForm, SystemSettingsForm, StoreAppForm
+from .forms import (
+    NewsForm,
+    SystemSettingsForm,
+    StoreAppForm,
+    PythonAppUploadForm,
+    PythonAppActionForm,
+)
 from .security import audit
 from .models import (
     News,
     Plugin,
     Preference,
     StoreApp,
+    PythonApplication,
     SystemConfig,
     Theme,
 )
@@ -94,6 +101,8 @@ class OrbitAdminSite(admin.AdminSite):
             request, "desktop.change_storeapp" if pk else "desktop.add_storeapp"
         )
         app = get_object_or_404(StoreApp, pk=pk) if pk else None
+        if app and app.kind == "python" and not request.user.is_superuser:
+            raise PermissionDenied
         form = StoreAppForm(
             request.POST if request.method == "POST" else None, instance=app
         )
@@ -112,6 +121,128 @@ class OrbitAdminSite(admin.AdminSite):
             form=form,
         )
 
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def python_upload(self, request):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        from django.conf import settings
+        from django.core.exceptions import ValidationError
+        from .python_apps import install_application
+        from django.db import IntegrityError, OperationalError
+
+        form = PythonAppUploadForm(
+            request.POST if request.method == "POST" else None,
+            request.FILES if request.method == "POST" else None,
+            user=request.user,
+        )
+        if request.method == "POST" and form.is_valid():
+            if not settings.ORBIT_PYTHON_APPS_ENABLED:
+                form.add_error(
+                    None,
+                    "Python-приложения отключены переменной ORBIT_PYTHON_APPS_ENABLED на сервере.",
+                )
+            else:
+                try:
+                    app = install_application(
+                        form.application_source,
+                        form.application_metadata,
+                        request.user,
+                        replace=form.cleaned_data["replace_existing"],
+                        installed=form.cleaned_data["installed"],
+                    )
+                    messages.success(
+                        request,
+                        f"Python-приложение «{app.name}» установлено. Код выполнится при первом открытии приложения, не во время загрузки.",
+                    )
+                    return redirect("admin:orbit_store")
+                except ValidationError as exc:
+                    form.add_error(None, exc)
+                except (IntegrityError, OperationalError):
+                    form.add_error(
+                        None, "Магазин занят другим обновлением. Повторите загрузку."
+                    )
+        return self._render(
+            request,
+            "python_upload",
+            "store",
+            title="Установка Python-приложения",
+            form=form,
+            python_enabled=settings.ORBIT_PYTHON_APPS_ENABLED,
+        )
+
+    @method_decorator(require_http_methods(["POST"]))
+    def python_action(self, request, pk):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        from django.conf import settings
+        from django.db import transaction
+
+        form = PythonAppActionForm(request.POST, user=request.user)
+        if not form.is_valid():
+            messages.error(
+                request, "Нужны верный пароль администратора, действие и подтверждение."
+            )
+            return redirect("admin:orbit_store")
+        action = form.cleaned_data["action"]
+        if action == "enable" and not settings.ORBIT_PYTHON_APPS_ENABLED:
+            messages.error(
+                request, "Выполнение Python-приложений отключено владельцем сервера."
+            )
+            return redirect("admin:orbit_store")
+        with transaction.atomic():
+            plugin = get_object_or_404(
+                PythonApplication.objects.select_for_update().select_related("app"),
+                app_id=pk,
+                app__kind="python",
+            )
+            slug = plugin.app.slug
+            if action == "delete":
+                plugin.app.delete()
+                message = (
+                    "Исходный код, карточка и персональные данные приложения удалены."
+                )
+            else:
+                plugin.enabled = action == "enable"
+                plugin.save(update_fields=["enabled"])
+                message = (
+                    "Выполнение разрешено."
+                    if plugin.enabled
+                    else "Выполнение отключено для всех. Исходный код и данные сохранены."
+                )
+            audit(request.user, "python_app_" + action, slug)
+        messages.success(request, message)
+        return redirect("admin:orbit_store")
+
+    @method_decorator(require_http_methods(["GET"]))
+    def python_source(self, request, pk):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        from django.http import HttpResponse
+
+        plugin = get_object_or_404(
+            PythonApplication.objects.select_related("app"), app_id=pk
+        )
+        response = HttpResponse(plugin.source, content_type="text/plain; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{plugin.app.slug}.py"'
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @method_decorator(require_http_methods(["GET"]))
+    def python_example(self, request):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        from pathlib import Path
+        from django.conf import settings
+        from django.http import HttpResponse
+
+        response = HttpResponse(
+            (Path(settings.BASE_DIR) / "examples" / "hello_orbit.py").read_bytes(),
+            content_type="text/plain; charset=utf-8",
+        )
+        response["Content-Disposition"] = 'attachment; filename="hello_orbit.py"'
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
     def login(self, request, extra_context=None):
         from .security import OrbitLoginView
 
@@ -119,6 +250,26 @@ class OrbitAdminSite(admin.AdminSite):
 
     def get_urls(self):
         return [
+            path(
+                "store/python/upload/",
+                self.admin_view(self.python_upload),
+                name="orbit_python_upload",
+            ),
+            path(
+                "store/python/example/",
+                self.admin_view(self.python_example),
+                name="orbit_python_example",
+            ),
+            path(
+                "store/python/<int:pk>/action/",
+                self.admin_view(self.python_action),
+                name="orbit_python_action",
+            ),
+            path(
+                "store/python/<int:pk>/source/",
+                self.admin_view(self.python_source),
+                name="orbit_python_source",
+            ),
             path("backups/", self.admin_view(self.backups_view), name="orbit_backups"),
             path(
                 "store/new/", self.admin_view(self.store_edit), name="orbit_store_new"
@@ -308,6 +459,10 @@ class OrbitAdminSite(admin.AdminSite):
         self._permission(request, "desktop.change_storeapp")
         if request.method == "POST":
             app = get_object_or_404(StoreApp, slug=request.POST.get("slug"))
+            if app.kind == "python":
+                raise PermissionDenied(
+                    "Управляйте выполнением Python через защищённую форму приложения."
+                )
             action = request.POST.get("action")
             if action not in ["install", "uninstall"]:
                 return HttpResponseBadRequest("Неизвестное действие")
@@ -320,7 +475,7 @@ class OrbitAdminSite(admin.AdminSite):
             )
             return redirect("admin:orbit_store")
         query = request.GET.get("q", "").strip()[:100]
-        apps = StoreApp.objects.all()
+        apps = StoreApp.objects.select_related("python_application").all()
         if query:
             apps = apps.filter(
                 Q(name__icontains=query)

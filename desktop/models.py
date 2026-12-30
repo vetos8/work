@@ -190,7 +190,11 @@ class StoreApp(models.Model):
     kind = models.CharField(
         "Тип",
         max_length=10,
-        choices=[("builtin", "Встроенное"), ("link", "Внешнее HTTPS-приложение")],
+        choices=[
+            ("builtin", "Встроенное"),
+            ("link", "Внешнее HTTPS-приложение"),
+            ("python", "Python-приложение (.py)"),
+        ],
         default="builtin",
     )
     launch_url = models.URLField(
@@ -215,6 +219,37 @@ class StoreApp(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class PythonApplication(models.Model):
+    app = models.OneToOneField(
+        StoreApp, on_delete=models.CASCADE, related_name="python_application"
+    )
+    source = models.TextField("Исходный код Python")
+    enabled = models.BooleanField("Разрешено выполнение", default=True)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Python-приложение"
+        verbose_name_plural = "Python-приложения"
+
+
+class PythonAppState(models.Model):
+    app = models.ForeignKey(StoreApp, on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    value = models.JSONField(default=dict)
+    byte_size = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["app", "owner"], name="unique_python_app_owner"
+            )
+        ]
 
 
 class News(models.Model):

@@ -111,3 +111,69 @@ class StoreAppForm(forms.ModelForm):
                         key, "Нужна HTTPS-ссылка без логина и пароля в адресе."
                     )
         return data
+
+
+class PythonAppUploadForm(forms.Form):
+    file = forms.FileField(
+        label="Приложение (.py)",
+        widget=forms.ClearableFileInput(attrs={"accept": ".py"}),
+        help_text="UTF-8, до 256 КБ. Один файл с APP и функцией view(request, app).",
+    )
+    replace_existing = forms.BooleanField(
+        label="Обновить существующее Python-приложение с таким APP.slug", required=False
+    )
+    installed = forms.BooleanField(
+        label="Установить по умолчанию для всех пользователей",
+        required=False,
+        initial=True,
+    )
+    trust_code = forms.BooleanField(
+        label="Я проверил исходный код и доверяю ему. Файл сможет выполнять Python с полными правами сервера."
+    )
+    password = forms.CharField(
+        label="Текущий пароль администратора",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        value = self.cleaned_data["password"]
+        if not self.user.check_password(value):
+            raise forms.ValidationError("Неверный пароль.")
+        return value
+
+    def clean_file(self):
+        from .python_apps import parse_application
+
+        upload = self.cleaned_data["file"]
+        self.application_source, self.application_metadata = parse_application(upload)
+        return upload
+
+
+class PythonAppActionForm(forms.Form):
+    action = forms.ChoiceField(
+        choices=[
+            ("enable", "Включить"),
+            ("disable", "Отключить"),
+            ("delete", "Удалить код и данные"),
+        ]
+    )
+    password = forms.CharField(
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+    confirm = forms.BooleanField()
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        value = self.cleaned_data["password"]
+        if not self.user.check_password(value):
+            raise forms.ValidationError("Неверный пароль.")
+        return value

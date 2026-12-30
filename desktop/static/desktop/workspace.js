@@ -32,7 +32,7 @@ isAvailable = function (id) {
     )
   )
     return false;
-  if (optionalApps.has(id) || id.startsWith("ext-"))
+  if (optionalApps.has(id) || id.startsWith("ext-") || id.startsWith("py-"))
     return catalogState.apps.some((app) => app.slug === id);
   return !catalogState.plugins.some(
     (plugin) => plugin.slug === id && !plugin.enabled,
@@ -61,8 +61,26 @@ applyCatalog = function () {
       });
     if (app.kind === "link" && app.slug.startsWith("ext-"))
       views[app.slug] = () => externalAppView(app);
+    if (app.kind === "python" && app.slug.startsWith("py-")) {
+      if (!apps.some((item) => item.id === app.slug))
+        apps.push({
+          id: app.slug,
+          name: app.name,
+          icon: "terminal",
+          cls: "terminal-icon",
+        });
+      else apps.find((item) => item.id === app.slug).name = app.name;
+      views[app.slug] = () => pythonAppView(app);
+    }
   }
   originalApplyCatalog();
+  for (const win of windows.values()) {
+    if (win.app.startsWith("py-") && !isAvailable(win.app)) {
+      win.minimized = false;
+      win.root.classList.add("closed");
+      win.root.querySelectorAll("iframe").forEach((frame) => frame.remove());
+    }
+  }
   const appearance = state.authenticated
     ? state
     : readLocal("orbit-appearance", { theme_mode: "light", accent: "#9876bd" });
@@ -97,6 +115,11 @@ function loginPrompt() {
 }
 function externalAppView(app) {
   return `${heading("ВНЕШНЕЕ ПРИЛОЖЕНИЕ", esc(app.name), "Откроется на отдельном сайте. Правила и данные этого сайта независимы от Orbit OS.")}<section class="settings-section"><p>${esc(app.description)}</p>${safeWebUrl(app.launch_url, true) ? `<a class="primary-btn" href="${esc(app.launch_url)}" target="_blank" rel="noopener noreferrer">Открыть приложение ${icon("external")}</a>` : "<p>Адрес приложения недоступен.</p>"}</section>`;
+}
+function pythonAppView(app) {
+  if (!state.authenticated) return loginPrompt();
+  const url = "/apps/python/" + encodeURIComponent(app.slug) + "/";
+  return `<div class="python-app-frame"><iframe src="${url}" title="${esc(app.name)}" referrerpolicy="same-origin"></iframe><div class="python-frame-actions"><button class="text-link" data-python-reload>Перезапустить приложение</button><a href="${url}" target="_blank" rel="noopener noreferrer">Открыть в отдельной вкладке ↗</a></div></div>`;
 }
 function safeWebUrl(value, httpsOnly = false) {
   try {
@@ -220,7 +243,8 @@ openApp = function (id) {
         "bookmarks",
         "settings",
         "search",
-      ].includes(id)
+      ].includes(id) ||
+      id.startsWith("py-")
     ) {
       baseOpenApp(id);
       if (["calendar", "bookmarks"].includes(id)) loadWorkspaceApp(id);
@@ -713,7 +737,7 @@ async function multipart(url, file) {
 
 // Personal app store, global search, gallery and player.
 views.store = function () {
-  return `${heading("НОВОЕ НА ВАШЕЙ ОРБИТЕ", "Магазин приложений", "Устанавливайте только то, что нужно вам.")}<label class="search-box"><input data-store-search placeholder="Найти приложение…"></label><div class="personal-store">${(catalogState.store || []).map((app) => `<article class="store-card" data-store-name="${esc(app.name.toLowerCase())}">${app.screenshot_url && safeWebUrl(app.screenshot_url, true) ? `<img src="${esc(app.screenshot_url)}" alt="Скриншот" loading="lazy" referrerpolicy="no-referrer">` : ""}<span class="store-kind">${app.kind === "link" ? "ВНЕШНИЙ САЙТ" : "ORBIT ESSENTIALS"} · v${esc(app.version)}</span><h2>${esc(app.name)}</h2><p>${esc(app.description)}</p><details><summary>Что нового</summary><p>${esc(app.changelog || "Первый выпуск.")}</p></details><button class="${app.installed ? "secondary-btn" : "primary-btn"}" data-ws="app-install" data-app="${esc(app.slug)}" data-installed="${app.installed}">${app.installed ? "Убрать из моих приложений" : "Установить себе"}</button>${app.installed ? `<button class="text-link" data-open="${esc(app.slug)}">Открыть →</button>` : ""}</article>`).join("")}</div>`;
+  return `${heading("НОВОЕ НА ВАШЕЙ ОРБИТЕ", "Магазин приложений", "Устанавливайте только то, что нужно вам.")}<label class="search-box"><input data-store-search placeholder="Найти приложение…"></label><div class="personal-store">${(catalogState.store || []).map((app) => `<article class="store-card" data-store-name="${esc(app.name.toLowerCase())}">${app.screenshot_url && safeWebUrl(app.screenshot_url, true) ? `<img src="${esc(app.screenshot_url)}" alt="Скриншот" loading="lazy" referrerpolicy="no-referrer">` : ""}<span class="store-kind">${app.kind === "python" ? "PYTHON · .py" : app.kind === "link" ? "ВНЕШНИЙ САЙТ" : "ORBIT ESSENTIALS"} · v${esc(app.version)}</span><h2>${esc(app.name)}</h2><p>${esc(app.description)}</p><details><summary>Что нового</summary><p>${esc(app.changelog || "Первый выпуск.")}</p></details><button class="${app.installed ? "secondary-btn" : "primary-btn"}" data-ws="app-install" data-app="${esc(app.slug)}" data-installed="${app.installed}">${app.installed ? "Убрать из моих приложений" : "Установить себе"}</button>${app.installed ? `<button class="text-link" data-open="${esc(app.slug)}">Открыть →</button>` : ""}</article>`).join("")}</div>`;
 };
 views.search = function () {
   return `${heading("ОДИН ПОИСК", "Найти в пространстве", "Файлы, заметки, приложения и опубликованные новости.")}<label class="search-box"><input data-global-search placeholder="Введите хотя бы два символа…" autofocus></label><div class="global-results"></div>${!state.authenticated ? loginPrompt() : ""}`;
@@ -1395,6 +1419,7 @@ function initDesktopIcons() {
   });
 }
 (async () => {
+  const startupWindowSerial = windowSerial;
   try {
     await refresh();
     renderDock();
@@ -1402,7 +1427,12 @@ function initDesktopIcons() {
     const layout = state.authenticated
       ? state.workspace
       : readLocal("orbit-layout", []);
-    if (Array.isArray(layout) && layout.length) {
+    if (
+      windowSerial === startupWindowSerial &&
+      current === "home" &&
+      Array.isArray(layout) &&
+      layout.length
+    ) {
       for (const item of layout) {
         if (!views[item.app] || !isAvailable(item.app)) continue;
         openApp(item.app);
@@ -1419,5 +1449,15 @@ function initDesktopIcons() {
     setTimeout(pollReminders, 2000);
   } catch (error) {
     toast(error.message);
+  } finally {
+    document.body.dataset.workspaceReady = "true";
   }
 })();
+
+document.addEventListener("click", (event) => {
+  const reload = event.target.closest("[data-python-reload]");
+  if (reload) {
+    const frame = reload.closest(".python-app-frame").querySelector("iframe");
+    frame.src = frame.getAttribute("src");
+  }
+});

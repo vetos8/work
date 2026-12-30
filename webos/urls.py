@@ -1,9 +1,10 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
-from desktop import views, workspace, security
+from desktop import views, workspace, security, python_apps
 from desktop.admin_site import site
 
 urlpatterns = [
+    path("apps/python/<slug:slug>/", python_apps.launch, name="python_app_launch"),
     path("auth/otp/", security.otp_challenge, name="otp_challenge"),
     path("account/security/", security.account_security, name="account_security"),
     path("account/email/send/", security.send_verification, name="send_verification"),
