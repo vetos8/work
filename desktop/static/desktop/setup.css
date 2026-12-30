@@ -1,0 +1,501 @@
+.setup-body {
+  min-height: 100dvh;
+  height: auto;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 30px;
+  color: #51405e;
+}
+.setup-back {
+  position: absolute;
+  top: 30px;
+  left: 36px;
+  text-decoration: none;
+  font-size: 11px;
+  color: #e9dff3b3;
+}
+.setup-back:hover {
+  color: #fff;
+}
+.setup-window {
+  width: 900px;
+  min-height: 625px;
+  border-radius: 15px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  background: #fff;
+  box-shadow: 0 35px 120px #1d112d50;
+  border: 1px solid #ffffff70;
+}
+.setup-sidebar {
+  background: #f3eef8;
+  padding: 39px 33px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.setup-brand {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  text-decoration: none;
+  color: #84649c;
+}
+.setup-brand > span:last-child {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+.setup-brand b {
+  font-weight: 300;
+  color: #b3a1c0;
+}
+.setup-brand .orbit-logo {
+  height: 30px;
+  width: 30px;
+  color: #a082bb;
+}
+.setup-intro {
+  margin-top: 53px;
+}
+.setup-intro .eyebrow {
+  font-size: 7px;
+  letter-spacing: 1.9px;
+  color: #b29ac2;
+}
+.setup-intro h1 {
+  font-size: 23px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: -0.6px;
+  margin: 13px 0 12px;
+  color: #796187;
+}
+.setup-intro p {
+  font-size: 10px;
+  line-height: 1.9;
+  color: #ae9bba;
+  max-width: 230px;
+}
+.setup-steps {
+  list-style: none;
+  margin: 30px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+.setup-steps li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #b8a8c2;
+  font-size: 11px;
+}
+.setup-steps li > span {
+  height: 28px;
+  width: 28px;
+  border: 1px solid #e1d6ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 10px;
+}
+.setup-steps li small {
+  display: block;
+  font-size: 8px;
+  margin-top: 5px;
+  opacity: 0.7;
+}
+.setup-steps li.active {
+  color: #9270aa;
+}
+.setup-steps li.active > span {
+  background: #ac8cc4;
+  border-color: #ac8cc4;
+  color: #fff;
+  box-shadow: 0 3px 7px #b299c525;
+}
+.setup-sidebar-footer {
+  margin-top: auto;
+  padding-top: 40px;
+  font-size: 8px;
+  color: #b49ec2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.setup-main {
+  padding: 34px 40px 30px;
+}
+.setup-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: #b5a3c0;
+  margin-bottom: 28px;
+}
+.setup-top > span:last-child {
+  letter-spacing: 0;
+}
+.setup-main h2 {
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.6px;
+  margin: 0 0 12px;
+  color: #70557f;
+}
+.setup-description {
+  font-size: 11px;
+  line-height: 1.9;
+  color: #a48cb2;
+  margin-bottom: 23px;
+}
+.setup-hero-icon {
+  width: 49px;
+  height: 49px;
+  background: #f3ecfa;
+  border: 1px solid #ebe1f5;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 23px;
+}
+.setup-hero-icon > .orbit-logo {
+  width: 25px;
+  height: 25px;
+  color: #b295cb;
+}
+.setup-feature {
+  display: flex;
+  gap: 14px;
+  margin: 20px 0;
+}
+.setup-feature > span {
+  font-size: 8px;
+  padding-top: 2px;
+  color: #c4b1cf;
+}
+.setup-feature b {
+  font-size: 10px;
+  font-weight: 500;
+  color: #8d729e;
+}
+.setup-feature p {
+  font-size: 9px;
+  color: #b9a5c5;
+  margin: 6px 0 0;
+}
+.setup-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 27px;
+  border-top: 1px solid #f0e8f5;
+  padding-top: 23px;
+  gap: 12px;
+}
+.setup-actions > span {
+  font-size: 8px;
+  color: #c0adca;
+}
+.setup-actions .primary-btn {
+  padding: 12px 16px;
+  gap: 16px;
+  font-size: 10px;
+}
+.setup-actions .secondary-btn {
+  padding: 11px 13px;
+}
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+.setup-main .field {
+  font-size: 11px;
+  padding: 11px 12px;
+  background: #fdfbff;
+}
+.setup-main .form-label {
+  font-size: 9px;
+  margin-top: 18px;
+}
+.field-hint {
+  font-size: 9px;
+  line-height: 1.9;
+  color: #baa6c6;
+  margin-top: 13px;
+}
+.field-error {
+  font-size: 10px;
+  color: #bd798d;
+  margin-top: 10px;
+}
+.setup-ready {
+  height: 55px;
+  width: 55px;
+  background: #eef4ee;
+  border: 1px solid #e3ede4;
+  color: #9cb69b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 25px;
+  margin: 37px 0 28px;
+}
+.setup-summary {
+  border: 1px solid #eee5f4;
+  border-radius: 9px;
+  padding: 11px 19px;
+  margin: 26px 0 19px;
+}
+.setup-summary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 0;
+  border-bottom: 1px solid #f2ebf7;
+  font-size: 10px;
+}
+.setup-summary > div:last-child {
+  border: 0;
+}
+.setup-summary span {
+  color: #b09abf;
+}
+.setup-summary b {
+  font-weight: 500;
+  color: #8b709c;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.setup-page-footer {
+  position: fixed;
+  bottom: 24px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: #e8d9ef66;
+  font-size: 9px;
+  letter-spacing: 0.3px;
+  z-index: -1;
+}
+.form-errors {
+  padding: 12px 15px;
+  border-radius: 7px;
+  border: 1px solid #f2dfe6;
+  background: #fdf5f8;
+  color: #bd8196;
+  font-size: 10px;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+.form-errors p {
+  margin: 3px 0;
+}
+.login-card {
+  width: 400px;
+  border: 1px solid #ffffff80;
+  border-radius: 15px;
+  background: #fff;
+  padding: 39px 38px 27px;
+  box-shadow: 0 25px 100px #1d112d50;
+}
+.login-card > .orbit-logo {
+  color: #b392cd;
+  height: 37px;
+  width: 37px;
+  margin: 5px 0 27px;
+}
+.login-card > .orbit-logo:before {
+  inset: 9px -7px;
+}
+.login-card .eyebrow {
+  font-size: 7px;
+  letter-spacing: 1.5px;
+}
+.login-card h1 {
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  margin: 12px 0;
+}
+.login-card > p {
+  font-size: 11px;
+  color: #b39dbf;
+  margin-bottom: 29px;
+}
+.login-card .form-label {
+  font-size: 10px;
+  margin-top: 18px;
+}
+.login-card .field {
+  padding: 12px;
+  font-size: 11px;
+}
+.login-submit {
+  width: 100%;
+  padding: 13px;
+  margin-top: 27px;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.login-footer {
+  border-top: 1px solid #f0e7f5;
+  padding-top: 20px;
+  margin-top: 27px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  color: #c0accb;
+}
+.login-footer a {
+  color: #b09ac0;
+  text-decoration: none;
+}
+.login-message {
+  font-size: 10px;
+  color: #ab92b8;
+  background: #f6f0fb;
+  border-radius: 6px;
+  padding: 12px;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+@media (max-width: 800px) {
+  .setup-body {
+    padding: 75px 20px 65px;
+  }
+  .setup-window {
+    grid-template-columns: 240px 1fr;
+  }
+  .setup-sidebar {
+    padding: 30px 23px;
+  }
+  .setup-intro h1 {
+    font-size: 20px;
+  }
+  .setup-main {
+    padding: 30px;
+  }
+  .setup-actions > span {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .setup-body {
+    padding: 66px 14px 50px;
+    align-items: flex-start;
+  }
+  .setup-back {
+    left: 21px;
+    top: 26px;
+    font-size: 10px;
+  }
+  .setup-window {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    border-radius: 12px;
+  }
+  .setup-sidebar {
+    padding: 19px 24px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .setup-brand {
+    gap: 9px;
+  }
+  .setup-brand > span:last-child {
+    font-size: 26px;
+  }
+  .setup-brand .orbit-logo {
+    height: 23px;
+    width: 23px;
+  }
+  .setup-intro,
+  .setup-sidebar-footer {
+    display: none;
+  }
+  .setup-steps {
+    flex-direction: row;
+    gap: 12px;
+    margin: 0;
+  }
+  .setup-steps li > div {
+    display: none;
+  }
+  .setup-steps li > span {
+    width: 25px;
+    height: 25px;
+    font-size: 9px;
+  }
+  .setup-main {
+    padding: 24px 25px 28px;
+  }
+  .setup-top {
+    margin-bottom: 25px;
+    font-size: 7px;
+  }
+  .setup-main h2 {
+    font-size: 24px;
+  }
+  .setup-description {
+    font-size: 10px;
+  }
+  .setup-feature {
+    margin: 22px 0;
+  }
+  .setup-feature b {
+    font-size: 10px;
+  }
+  .setup-feature p {
+    font-size: 9px;
+    line-height: 1.8;
+  }
+  .setup-actions {
+    padding-top: 21px;
+    margin-top: 24px;
+  }
+  .setup-actions .primary-btn {
+    font-size: 9px;
+  }
+  .setup-actions > span {
+    display: block;
+    font-size: 7px;
+  }
+  .setup-ready {
+    margin-top: 15px;
+  }
+  .setup-summary {
+    padding: 8px 14px;
+  }
+  .setup-summary > div {
+    font-size: 9px;
+  }
+  .setup-summary b {
+    max-width: 160px;
+  }
+  .setup-page-footer {
+    font-size: 8px;
+    bottom: 20px;
+  }
+  .login-card {
+    margin-top: 30px;
+    padding: 32px 30px 25px;
+    width: min(100%, 390px);
+  }
+  .form-columns {
+    gap: 10px;
+  }
+}
