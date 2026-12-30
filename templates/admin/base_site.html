@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}{% load static %}
+{% block title %}{{ title }} · Orbit OS{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="icon" href="{% static 'desktop/favicon.svg' %}">{% endblock %}
+{% block responsive %}{{ block.super }}<link rel="stylesheet" href="{% static 'desktop/admin.css' %}">{% endblock %}
+{% block branding %}<a href="{% url 'admin:index' %}" class="admin-brand"><img src="{% static 'desktop/favicon.svg' %}" alt="" width="31" height="31"><strong>orbit<span>os</span></strong><span class="brand-admin">CONTROL CENTER</span></a>{% endblock %}
+{% block nav-global %}{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'desktop/admin/base.html' %}
+{% block control_content %}
+<div class="control-heading"><div><p class="control-eyebrow">PYTHON · API 1</p><h1>Установить приложение из .py</h1><p>Один Python-файл — приложение в меню «Пуск», на панели задач и в магазине.</p></div></div>
+<section class="form-panel python-warning"><h2>Только доверенный код</h2><p><strong>Файл будет выполняться на сервере с полными правами процесса Orbit OS.</strong> Он может читать и изменять базу, файлы, переменные окружения и обращаться к сети. Проверка формата и синтаксиса <strong>не является антивирусом или песочницей</strong>.</p><p>Загружать, обновлять и включать Python-приложения может только суперпользователь. Проверяйте исходный код до установки. Библиотеки устанавливает владелец сервера отдельно; автоматического pip install нет. Изменения тем не требуются.</p>{% if not python_enabled %}<p><strong>Выполнение отключено через ORBIT_PYTHON_APPS_ENABLED=0.</strong></p>{% endif %}<a class="control-button secondary" href="{% url 'admin:orbit_python_example' %}">Скачать пример hello_orbit.py</a></section>
+<form method="post" enctype="multipart/form-data" class="control-form">{% csrf_token %}<div class="form-panel">{{ form.non_field_errors }}{% for field in form %}<div class="control-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div><div class="form-actions"><a href="{% url 'admin:orbit_store' %}" class="control-button secondary">Отмена</a><button type="submit" class="control-button">Установить Python-приложение</button></div></form>
+<section class="form-panel"><h2>Формат файла</h2><pre>APP = {
+    "api_version": 1,
+    "slug": "py-my-app",
+    "name": "Моё приложение",
+    "description": "Что умеет приложение",
+    "version": "1.0",
+    "category": "Инструменты",
+}
+
+def view(request, app):
+    return app.page("Моё приложение", "&lt;h1&gt;Привет, Orbit!&lt;/h1&gt;")</pre><p>APP — обычный словарь с литеральными значениями; код начинается с py-. view(request, app) возвращает Django HttpResponse. Сохранение пользовательских данных: app.load() / app.save({...}), до 64 КБ на пользователя и приложение с учётом общей квоты. Не храните личные данные в глобальных переменных. Исходник сохраняется в базе, а не в общедоступном каталоге загрузок. При обновлении версия, описание и другие поля из APP заменяют карточку, персональные данные сохраняются.</p></section>
+{% endblock %}

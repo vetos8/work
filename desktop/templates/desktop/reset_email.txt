@@ -1,0 +1,5 @@
+Вы запросили смену пароля Orbit OS для {{ user.get_username }}.
+Перейдите по ссылке:
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Если это были не вы, проигнорируйте письмо. Включённый второй фактор останется действовать.
