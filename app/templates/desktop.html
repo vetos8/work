@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %} — рабочий стол{% endblock %}
+{% block body %}
+<div id="desktop" class="desktop" tabindex="-1">
+  <div id="icons" class="icons"></div>
+  <div id="windows" class="windows"></div>
+
+  <div id="start-menu" class="start-menu" hidden>
+    <div class="start-left">
+      <div class="start-user">
+        <div class="avatar" id="start-avatar">👤</div>
+        <span id="start-username"></span>
+      </div>
+      <button class="start-item" data-action="open" data-app="explorer">📁 Проводник</button>
+      <button class="start-item" data-action="open" data-app="settings">⚙ Настройки</button>
+      <button class="start-item" data-action="logout">⎋ Выход из системы</button>
+    </div>
+    <div class="start-tiles">
+      <div class="tiles-title">Приложения</div>
+      <div id="start-apps" class="tiles"></div>
+    </div>
+  </div>
+
+  <div id="context-menu" class="context-menu" hidden>
+    <button data-ctx="refresh">Обновить</button>
+    <button data-ctx="wallpaper">Сменить обои</button>
+    <button data-ctx="personalize">Персонализация</button>
+  </div>
+
+  <div id="taskbar" class="taskbar">
+    <button id="start-button" class="start-button" title="Пуск">⊞</button>
+    <div id="taskbar-apps" class="taskbar-apps"></div>
+    <div class="tray">
+      <div class="tray-user" id="tray-user" title="Пользователь"></div>
+      <div class="tray-clock">
+        <div id="tray-time"></div>
+        <div id="tray-date"></div>
+      </div>
+      <button id="show-desktop" class="show-desktop" title="Показать рабочий стол"></button>
+    </div>
+  </div>
+</div>
+<input type="file" id="hidden-file" hidden>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/wm.js') }}"></script>
+<script src="{{ url_for('static', filename='js/apps.js') }}"></script>
+<script src="{{ url_for('static', filename='js/desktop.js') }}"></script>
+{% endblock %}

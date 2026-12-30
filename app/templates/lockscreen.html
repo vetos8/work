@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %} — вход{% endblock %}
+{% block body %}
+<div id="lockscreen" class="lockscreen">
+  <div class="lock-clock">
+    <div id="lock-time" class="lock-time">--:--</div>
+    <div id="lock-date" class="lock-date"></div>
+  </div>
+
+  <form id="login-form" class="login-box" autocomplete="off" hidden>
+    <div class="avatar avatar-lg" aria-hidden="true">👤</div>
+    <div class="login-name" id="login-name">Вход в систему</div>
+    <input type="text" name="login" placeholder="Логин или e-mail" required maxlength="255">
+    <input type="password" name="password" placeholder="Пароль" required maxlength="128">
+    <button type="submit" class="btn-accent">Войти</button>
+    <div class="login-error" id="login-error" role="alert"></div>
+    <div class="login-links">
+      <a href="#" id="show-register">Регистрация</a>
+    </div>
+  </form>
+
+  <form id="register-form" class="login-box" autocomplete="off" hidden>
+    <div class="login-name">Регистрация</div>
+    <input type="text" name="username" placeholder="Логин (3–32 символа)" required minlength="3" maxlength="32">
+    <input type="email" name="email" placeholder="E-mail" required maxlength="255">
+    <input type="password" name="password" placeholder="Пароль (мин. 8, буквы и цифры)" required minlength="8" maxlength="128">
+    <input type="password" name="password_confirm" placeholder="Повторите пароль" required maxlength="128">
+    <button type="submit" class="btn-accent">Создать учётную запись</button>
+    <div class="login-error" id="register-error" role="alert"></div>
+    <div class="login-links">
+      <a href="#" id="show-login">Назад ко входу</a>
+    </div>
+  </form>
+
+  <div class="lock-footer">{{ system_name }} · Русский</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/lockscreen.js') }}"></script>
+{% endblock %}
