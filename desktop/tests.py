@@ -149,7 +149,7 @@ class PersonalDataTests(TestCase):
         )
         self.assertEqual(Document.objects.get(pk=pk).content, "Обновлено")
         self.assertEqual(self.client.delete(f"/api/files/{pk}/").status_code, 200)
-        self.assertFalse(Document.objects.filter(pk=pk).exists())
+        self.assertIsNotNone(Document.objects.get(pk=pk).deleted_at)
 
     def test_notes_crud(self):
         response = self.send(
@@ -164,7 +164,7 @@ class PersonalDataTests(TestCase):
         )
         self.assertEqual(Note.objects.get(pk=pk).title, "Обновлено")
         self.assertEqual(self.client.delete(f"/api/notes/{pk}/").status_code, 200)
-        self.assertFalse(Note.objects.filter(pk=pk).exists())
+        self.assertIsNotNone(Note.objects.get(pk=pk).deleted_at)
 
     def test_cannot_modify_other_users_data(self):
         for url in [
@@ -365,11 +365,19 @@ class ControlCenterTests(TestCase):
         theme = self.Theme.objects.get(slug="ocean")
         response = self.client.post(
             "/admin/settings/",
-            {"name": "Моя ОС", "tagline": "Моё пространство", "active_theme": theme.pk},
+            {
+                "name": "Моя ОС",
+                "tagline": "Моё пространство",
+                "active_theme": theme.pk,
+                "storage_limit_mb": 200,
+                "upload_limit_mb": 30,
+            },
         )
         self.assertRedirects(response, "/admin/settings/")
         self.config.refresh_from_db()
         self.assertEqual(self.config.name, "Моя ОС")
+        self.assertEqual(self.config.storage_limit_mb, 200)
+        self.assertEqual(self.config.upload_limit_mb, 30)
         self.assertFalse(self.config.registration_open)
         catalog = self.client.get("/api/catalog/").json()
         self.assertEqual(catalog["default_theme"], "ocean")

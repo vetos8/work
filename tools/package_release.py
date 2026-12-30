@@ -15,7 +15,7 @@ ROOT_FILES = [
     "start.bat",
 ]
 SOURCE_DIRECTORIES = ["desktop", "webos", "templates", "tools"]
-SOURCE_SUFFIXES = {".py", ".html", ".css", ".js", ".svg"}
+SOURCE_SUFFIXES = {".py", ".html", ".css", ".js", ".svg", ".txt"}
 
 
 def build_archive():

@@ -9,7 +9,8 @@ from django.urls import path, reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_http_methods
 
-from .forms import NewsForm, SystemSettingsForm
+from .forms import NewsForm, SystemSettingsForm, StoreAppForm
+from .security import audit
 from .models import (
     News,
     Plugin,
@@ -64,8 +65,69 @@ class OrbitAdminSite(admin.AdminSite):
         ),
     ]
 
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def backups_view(self, request):
+        self._permission(request, "desktop.backup_system")
+        if request.method == "POST":
+            from .backups import make_backup
+            from .security import audit
+            from django.http import FileResponse
+            from django.core.management.base import CommandError
+
+            try:
+                file = make_backup()
+            except CommandError as exc:
+                messages.error(request, str(exc))
+                return redirect("admin:orbit_backups")
+            audit(request.user, "backup_created", "SQLite и media")
+            return FileResponse(
+                file,
+                as_attachment=True,
+                filename="orbit-backup.zip",
+                content_type="application/zip",
+            )
+        return self._render(request, "backups", "backups", title="Резервные копии")
+
+    @method_decorator(require_http_methods(["GET", "POST"]))
+    def store_edit(self, request, pk=None):
+        self._permission(
+            request, "desktop.change_storeapp" if pk else "desktop.add_storeapp"
+        )
+        app = get_object_or_404(StoreApp, pk=pk) if pk else None
+        form = StoreAppForm(
+            request.POST if request.method == "POST" else None, instance=app
+        )
+        if request.method == "POST" and form.is_valid():
+            app = form.save()
+            from .security import audit
+
+            audit(request.user, "store_app_saved", app.name)
+            messages.success(request, "Карточка приложения сохранена.")
+            return redirect("admin:orbit_store")
+        return self._render(
+            request,
+            "store_edit",
+            "store",
+            title="Редактирование приложения" if pk else "Новое приложение",
+            form=form,
+        )
+
+    def login(self, request, extra_context=None):
+        from .security import OrbitLoginView
+
+        return OrbitLoginView.as_view(require_staff=True)(request)
+
     def get_urls(self):
         return [
+            path("backups/", self.admin_view(self.backups_view), name="orbit_backups"),
+            path(
+                "store/new/", self.admin_view(self.store_edit), name="orbit_store_new"
+            ),
+            path(
+                "store/<int:pk>/",
+                self.admin_view(self.store_edit),
+                name="orbit_store_edit",
+            ),
             path(
                 "settings/", self.admin_view(self.settings_view), name="orbit_settings"
             ),
@@ -172,6 +234,7 @@ class OrbitAdminSite(admin.AdminSite):
         )
         if request.method == "POST" and form.is_valid():
             form.save()
+            audit(request.user, "system_settings_saved")
             messages.success(request, "Настройки сохранены.")
             return redirect("admin:orbit_settings")
         return self._render(
@@ -188,6 +251,7 @@ class OrbitAdminSite(admin.AdminSite):
                 return HttpResponseBadRequest("Неизвестное действие")
             plugin.enabled = action == "enable"
             plugin.save(update_fields=["enabled"])
+            audit(request.user, "plugin_changed", plugin.name + ": " + action)
             messages.success(
                 request,
                 f'Плагин «{plugin.name}» {"включён" if plugin.enabled else "выключен"}.',
@@ -233,6 +297,7 @@ class OrbitAdminSite(admin.AdminSite):
                     messages.success(request, "Тема удалена из установленных.")
             else:
                 return HttpResponseBadRequest("Недопустимое действие с темой")
+            audit(request.user, "theme_changed", theme.name + ": " + action)
             return redirect("admin:orbit_themes")
         return self._render(
             request, "themes", "themes", title="Темы", themes=Theme.objects.all()
@@ -248,6 +313,7 @@ class OrbitAdminSite(admin.AdminSite):
                 return HttpResponseBadRequest("Неизвестное действие")
             app.installed = action == "install"
             app.save(update_fields=["installed"])
+            audit(request.user, "store_default_changed", app.name + ": " + action)
             messages.success(
                 request,
                 f'«{app.name}» {"установлен и доступен в меню приложений" if app.installed else "удалён из меню приложений"}.',
@@ -278,12 +344,14 @@ class OrbitAdminSite(admin.AdminSite):
             action = request.POST.get("action")
             if action == "delete":
                 self._permission(request, "desktop.delete_news")
+                audit(request.user, "news_deleted", post.title)
                 post.delete()
                 messages.success(request, "Новость удалена.")
             elif action in ["publish", "unpublish"]:
                 self._permission(request, "desktop.change_news")
                 post.is_published = action == "publish"
                 post.save(update_fields=["is_published", "updated_at"])
+                audit(request.user, "news_publication", post.title + ": " + action)
                 messages.success(request, "Статус публикации обновлён.")
             else:
                 return HttpResponseBadRequest("Неизвестное действие")
@@ -300,7 +368,8 @@ class OrbitAdminSite(admin.AdminSite):
             request.POST if request.method == "POST" else None, instance=post
         )
         if request.method == "POST" and form.is_valid():
-            form.save()
+            news = form.save()
+            audit(request.user, "news_saved", news.title)
             messages.success(request, "Новость сохранена.")
             return redirect("admin:orbit_news")
         return self._render(
@@ -312,4 +381,13 @@ class OrbitAdminSite(admin.AdminSite):
         )
 
 
+OrbitAdminSite.sections.append(
+    (
+        "backups",
+        "Резервные копии",
+        "Архив базы и файлов, инструкции восстановления",
+        "shield",
+        "desktop.backup_system",
+    )
+)
 site = OrbitAdminSite(name="admin")

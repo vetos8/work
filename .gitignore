@@ -9,3 +9,7 @@ staticfiles/
 
 node_modules/
 .cache/
+
+backups/
+media.before-*/
+*.restore-tmp
